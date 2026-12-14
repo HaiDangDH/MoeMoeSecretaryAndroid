@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Máy đang ở chế độ tối: nền cửa sổ lúc khởi động tối luôn, khỏi chớp trắng trước khi giao diện Compose dựng xong -->
+    <style name="Theme.MoeMoe" parent="android:Theme.Material.NoActionBar" />
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_label">Hover Mode</string>
+    <string name="tile_subtitle_on">Chạm xuyên qua</string>
+    <string name="tile_subtitle_off">Tắt</string>
+</resources>

@@ -1,0 +1,32 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+      - name: Test
+        working-directory: android
+        run: gradle :core:test :data:testDebugUnitTest :overlay:testDebugUnitTest :app:testDebugUnitTest
+      - name: Build APK
+        working-directory: android
+        run: gradle :app:assembleRelease
+        env:
+          # Khoá ký tuỳ chọn: lưu keystore dạng base64 trong secret, ghi ra tệp trước khi build nếu muốn ký bản phát hành thật
+          CI: "true"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moemoe-apk
+          path: android/app/build/outputs/apk/release/*.apk

@@ -1,0 +1,769 @@
+{
+    "name": "Nagato",
+    "wiki_title": "Nagato",
+    "skins": [
+        {
+            "name": "Default",
+            "image_url": "https://azurlane.netojuu.com/images/4/46/Nagato.png",
+            "aliases": []
+        },
+        {
+            "name": "Original",
+            "image_url": "https://azurlane.netojuu.com/images/6/6f/NagatoOriginal.png",
+            "aliases": []
+        },
+        {
+            "name": "Wedding",
+            "image_url": "https://azurlane.netojuu.com/images/6/65/NagatoWedding.png",
+            "aliases": []
+        },
+        {
+            "name": "Sleepy",
+            "image_url": "https://azurlane.netojuu.com/images/e/e0/NagatoSleepy.png",
+            "aliases": []
+        },
+        {
+            "name": "New Year",
+            "image_url": "https://azurlane.netojuu.com/images/4/43/NagatoNew_Year.png",
+            "aliases": []
+        },
+        {
+            "name": "Casual",
+            "image_url": "https://azurlane.netojuu.com/images/2/2d/NagatoCasual.png",
+            "aliases": []
+        },
+        {
+            "name": "Party",
+            "image_url": "https://azurlane.netojuu.com/images/6/68/NagatoParty.png",
+            "aliases": []
+        },
+        {
+            "name": "Spring",
+            "image_url": "https://azurlane.netojuu.com/images/c/cf/NagatoSpring.png",
+            "aliases": []
+        }
+    ],
+    "quotes": [
+        {
+            "event": "Ship Description",
+            "text": "Nagato-class battleship number one – Nagato.",
+            "skin": "Default Skin Default Skin",
+            "audio_url": null
+        },
+        {
+            "event": "Self Introduction",
+            "text": "I am the manifestation of the soul of the Sakura Empire, the pride and glory of her warrior spirit. As a Big Seven, I am also the symbol of an era. Open your eyes and bask in my radiance... You may stop basking now, I'm getting a bit sleepy...",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/7/77/Nagato_SelfIntroJP.ogg"
+        },
+        {
+            "event": "Acquisition",
+            "text": "I am called Nagato, flagship of the Sakura Empire's Combined Fleet. Are you the one known as the Commander? I shall bear witness to whether or not you have the ability to unite this world.",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/b/b3/Nagato_IntroJP.ogg"
+        },
+        {
+            "event": "Login",
+            "text": "Welcome ba... oww, I bit my tongue...",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/7/78/Nagato_LogJP.ogg"
+        },
+        {
+            "event": "Details",
+            "text": "Everyone's faces are full of laughter here... I think I am rather fond of this place!",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/f/f9/Nagato_DetailsJP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 1",
+            "text": "I despise wars, but... at that time, the choice was not mine to make...",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/6/6a/Nagato_SecIdle1JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 2",
+            "text": "Those who speak lightly of war... do you think they are prepared to face the consequences of their actions?",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/4/41/Nagato_SecIdle2JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 3",
+            "text": "I shall never forget the smiles on the faces of those people who were saved from calamity. That is the reason why I fight.",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/8/86/Nagato_SecIdle3JP.ogg"
+        },
+        {
+            "event": "Secretary (Touch)",
+            "text": "...! N-No one has ever dared to lay hands on me in such a manner...",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/0/00/Nagato_Sec1JP.ogg"
+        },
+        {
+            "event": "Secretary (Special Touch)",
+            "text": "... H-How uncouth!",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/5/55/Nagato_Sec2JP.ogg"
+        },
+        {
+            "event": "Task",
+            "text": "Is it acceptable to arrange the itinerary in this manner? I do not quite understand how to do it yet...",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/c/c2/Nagato_TaskJP.ogg"
+        },
+        {
+            "event": "Task Complete",
+            "text": "The mission rewards... Ngh...! Phew... is it acceptable to leave them here?",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/1/16/Nagato_TaskCJP.ogg"
+        },
+        {
+            "event": "Mail",
+            "text": "What is this piece of paper? \"Mail?\" I see, it's mail. Shall I read it?",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/4/48/Nagato_MailJP.ogg"
+        },
+        {
+            "event": "Return From Mission",
+            "text": "I have never had to welcome anyone before. Perhaps I shall do so by firing my cannons?",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/3/3c/Nagato_MissionFinJP.ogg"
+        },
+        {
+            "event": "Commission",
+            "text": "The commission fleet has returned... H-Hey, I managed to remember the time. Have you no words of praise for me?",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/2/24/Nagato_CommissionJP.ogg"
+        },
+        {
+            "event": "Strengthening",
+            "text": "I hope... to be able to welcome the day when we can all beat our swords into plowshares...",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/c/c4/Nagato_StrJP.ogg"
+        },
+        {
+            "event": "Start Mission",
+            "text": "Yet another... tragic battle.",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/6/68/Nagato_MissionStartJP.ogg"
+        },
+        {
+            "event": "MVP",
+            "text": "Impudent fools... why did they have to provoke me?",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/d/d0/Nagato_MVPJP.ogg"
+        },
+        {
+            "event": "Defeat",
+            "text": "Ugh... I have failed once again...",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/a/af/Nagato_DefeatJP.ogg"
+        },
+        {
+            "event": "Skill Activation",
+            "text": "I am called Nagato... Nagato of the Sakura Empire!",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/d/d8/Nagato_SkillActivationJP.ogg"
+        },
+        {
+            "event": "Low HP",
+            "text": "The decisive battle is upon us!",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/0/01/Nagato_LowHPJP.ogg"
+        },
+        {
+            "event": "Affinity (Disappointed)",
+            "text": "Your wish... is to repeat the errors of the past once more? Very well... I see...",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/8/88/Nagato_Affinity0JP.ogg"
+        },
+        {
+            "event": "Affinity (Stranger)",
+            "text": "What do you require of me? Hmm? I am not doing anything in particular. After I handed the work to Yamato, there is little to do except fight.",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/a/a9/Nagato_Affinity1JP.ogg"
+        },
+        {
+            "event": "Affinity (Friendly)",
+            "text": "I should spend more time with the others? Even if I tried to do that, I would not know how to behave, and they would be afraid of me all the same... Hey, what are you doing... why are you taking off my riggings?!",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/3/3e/Nagato_Affinity2JP.ogg"
+        },
+        {
+            "event": "Affinity (Like)",
+            "text": "I see! I am less intimidating with my riggings taken off. I certainly do feel lighter... but why does it feel like I've lost something... like when I appointed Yamato to take over as flagship?",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/8/81/Nagato_Affinity3JP.ogg"
+        },
+        {
+            "event": "Affinity (Love)",
+            "text": "It is enough to be treasured by one person? Since you were the one who brought me out... I shall have you take responsibility... that is, umm, in other words, I command you to... treasure me... if that is acceptable?",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/2/21/Nagato_Affinity4JP.ogg"
+        },
+        {
+            "event": "Present",
+            "text": "Thank you. You are the first person who understands what I desire.",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/0/00/Nagato_GiftLikeJP.ogg"
+        },
+        {
+            "event": "Pledge",
+            "text": "When I cross the river after the war ends, what awaits me is not a searing white light that engulfs everything, but rather, your warm embrace... There is nothing more that I could ask for...",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/c/ca/Nagato_PledgeJP.ogg"
+        },
+        {
+            "event": "Additional Voice Line 1",
+            "text": "(Sortie with at least 5 Sakura Empire ships) Combined Fleet, crush our enemies!",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/8/8a/Nagato_Extra1JP.ogg"
+        },
+        {
+            "event": "Additional Voice Line 2",
+            "text": "(Sortie with at least 1 of: Fusou, Yamashiro, Mutsu) 1st Battleship Division, open fire!",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/2/21/Nagato_Extra2JP.ogg"
+        },
+        {
+            "event": "Additional Voice Line 3",
+            "text": "(Sortie with Mutsu) Mutsu, leave your questions for after the battle!",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/c/cd/Nagato_Extra3JP.ogg"
+        },
+        {
+            "event": "Additional Voice Line 4",
+            "text": "(Sortie with Mikasa) Observe closely this battle of mine, Mikasa!",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/e/e1/Nagato_Extra4JP.ogg"
+        },
+        {
+            "event": "Additional Voice Line 5",
+            "text": "(Sortie with Akagi) Akagi, I need your strength as my own!",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/d/de/Nagato_Extra5JP.ogg"
+        },
+        {
+            "event": "Additional Voice Line 6",
+            "text": "(Sortie with at least 1 of: Rodney, Nelson, Colorado, Maryland, West Virginia) Hmph...! I have no reason to envy you for those... things!",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/8/8a/Nagato_Extra6JP.ogg"
+        },
+        {
+            "event": "Additional Voice Line 7",
+            "text": "(Sortie with Amagi) Amagi, you've inconvenienced the Commander...",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/e/e7/Nagato_Extra7JP.ogg"
+        },
+        {
+            "event": "Additional Voice Line 8",
+            "text": "(Sortie with Kawakaze) Kawakaze, I trust you to lead the way!",
+            "skin": "Default Skin Default Skin",
+            "audio_url": "https://azurlane.netojuu.com/images/4/46/Nagato_Extra8JP.ogg"
+        },
+        {
+            "event": "Gift Description Valentine's 2020",
+            "text": "Happy Valentine's Day! Do accept my chocolate. This is a most special moment, rarely seen... B- because it is Valentine's Day, and I have made for you this chocolate with mine own hands!",
+            "skin": "Default Skin Default Skin",
+            "audio_url": null
+        },
+        {
+            "event": "Gift Description Valentine's 2021",
+            "text": "You. Come hither, would you? Closer, I say! *whispering* Good. I've now ascertained that you've received my chocolate. Why am I being so secretive about it? Because if Mutsu saw me doing it, I would never hear the end to her questions!",
+            "skin": "Default Skin Default Skin",
+            "audio_url": null
+        },
+        {
+            "event": "Gift Description Valentine's 2022",
+            "text": "The chocolate we give today symbolizes one's gratitude, b-but there's another meaning? Then, the chocolate I'm giving you... represents both! That's right, both meanings! I'm sure that's right...",
+            "skin": "Default Skin Default Skin",
+            "audio_url": null
+        },
+        {
+            "event": "Gift Description Valentine's 2023",
+            "text": "I-I refuse to let you say that you don't know the meanings behind my chocolate! And... I know how you feel now like I know the back of my hand. You love my chocolate... right?",
+            "skin": "Default Skin Default Skin",
+            "audio_url": null
+        },
+        {
+            "event": "Gift Description Valentine's 2024",
+            "text": "Once more, I bring chocolate to you. N-needless to say, my feelings have changed none! Hmph... Handmade chocolate brims with the affection of one's hands and tastes better, or so I've been told. I don't believe it myself, but perhaps you could... taste it, and confirm whether there is truth to it or not?",
+            "skin": "Default Skin Default Skin",
+            "audio_url": null
+        },
+        {
+            "event": "Gift Description Valentine's 2025",
+            "text": "No two Valentine's chocolates are created equal, because the affection within makes all the difference – or so I hear. I've contemplated my feelings for you, and that should reflect in this chocolate... No, I'm certain that it WILL make it all the more delicious. Commander... I await your impressions!",
+            "skin": "Default Skin Default Skin",
+            "audio_url": null
+        },
+        {
+            "event": "Ship Description",
+            "text": "It may be presumptuous of me, but please take care of me from now on... Is that acceptable? S-Somehow, it feels a little embarrassing... Ahaha...",
+            "skin": "Great Fox's White Gown (Oath Skin) Great Fox's White Gown (Oath Skin)",
+            "audio_url": null
+        },
+        {
+            "event": "Acquisition",
+            "text": "It may be presumptuous of me, but please take care of me from now on... Is that acceptable? S-Somehow, it feels a little embarrassing... Ahaha...",
+            "skin": "Great Fox's White Gown (Oath Skin) Great Fox's White Gown (Oath Skin)",
+            "audio_url": "https://azurlane.netojuu.com/images/2/2f/Nagato_IntroSkin8JP.ogg"
+        },
+        {
+            "event": "Login",
+            "text": "You are the only one who has the nerve to keep me waiting.",
+            "skin": "Great Fox's White Gown (Oath Skin) Great Fox's White Gown (Oath Skin)",
+            "audio_url": "https://azurlane.netojuu.com/images/9/95/Nagato_LogSkin8JP.ogg"
+        },
+        {
+            "event": "Details",
+            "text": "I am able to smile from the bottom of my heart when I am here. Yes, I am very fond of this place!",
+            "skin": "Great Fox's White Gown (Oath Skin) Great Fox's White Gown (Oath Skin)",
+            "audio_url": "https://azurlane.netojuu.com/images/3/35/Nagato_DetailsSkin8JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 1",
+            "text": "I shall fight on! At long last I have discovered, what it is that I fight for!",
+            "skin": "Great Fox's White Gown (Oath Skin) Great Fox's White Gown (Oath Skin)",
+            "audio_url": "https://azurlane.netojuu.com/images/4/4f/Nagato_SecIdle1Skin8JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 2",
+            "text": "I shall never forget... the warmth of the hands that pulled me out from the shackles of my armaments...",
+            "skin": "Great Fox's White Gown (Oath Skin) Great Fox's White Gown (Oath Skin)",
+            "audio_url": "https://azurlane.netojuu.com/images/4/48/Nagato_SecIdle2Skin8JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 3",
+            "text": "What will the future hold in store...? For the first time in my life, I want to know the answer.",
+            "skin": "Great Fox's White Gown (Oath Skin) Great Fox's White Gown (Oath Skin)",
+            "audio_url": "https://azurlane.netojuu.com/images/2/2a/Nagato_SecIdle3Skin8JP.ogg"
+        },
+        {
+            "event": "Secretary (Touch)",
+            "text": "I never knew that being touched like this... could bring me so much joy...",
+            "skin": "Great Fox's White Gown (Oath Skin) Great Fox's White Gown (Oath Skin)",
+            "audio_url": "https://azurlane.netojuu.com/images/5/53/Nagato_Sec1Skin8JP.ogg"
+        },
+        {
+            "event": "Secretary (Special Touch)",
+            "text": "Uuhh... p-please, not right there...",
+            "skin": "Great Fox's White Gown (Oath Skin) Great Fox's White Gown (Oath Skin)",
+            "audio_url": "https://azurlane.netojuu.com/images/c/cb/Nagato_Sec2Skin8JP.ogg"
+        },
+        {
+            "event": "Task",
+            "text": "I have arranged the tasks in accordance with your instructions.",
+            "skin": "Great Fox's White Gown (Oath Skin) Great Fox's White Gown (Oath Skin)",
+            "audio_url": "https://azurlane.netojuu.com/images/9/9b/Nagato_TaskSkin8JP.ogg"
+        },
+        {
+            "event": "Mail",
+            "text": "My familiars helped bring the mail in. Ehehe, they seem to have taken a liking to you.",
+            "skin": "Great Fox's White Gown (Oath Skin) Great Fox's White Gown (Oath Skin)",
+            "audio_url": "https://azurlane.netojuu.com/images/b/b6/Nagato_MailSkin8JP.ogg"
+        },
+        {
+            "event": "Return From Mission",
+            "text": "Waiting for a beloved person to come back... is a thing of joy as well, hehe...",
+            "skin": "Great Fox's White Gown (Oath Skin) Great Fox's White Gown (Oath Skin)",
+            "audio_url": "https://azurlane.netojuu.com/images/5/5d/Nagato_MissionFinSkin8JP.ogg"
+        },
+        {
+            "event": "Commission",
+            "text": "A commission has been completed. Shall we take this opportunity to take a walk around the port?",
+            "skin": "Great Fox's White Gown (Oath Skin) Great Fox's White Gown (Oath Skin)",
+            "audio_url": "https://azurlane.netojuu.com/images/f/f0/Nagato_CommissionSkin8JP.ogg"
+        },
+        {
+            "event": "Start Mission",
+            "text": "For the sake of our futures!",
+            "skin": "Great Fox's White Gown (Oath Skin) Great Fox's White Gown (Oath Skin)",
+            "audio_url": "https://azurlane.netojuu.com/images/3/3f/Nagato_MissionStartSkin8JP.ogg"
+        },
+        {
+            "event": "Affinity (Love)",
+            "text": "My name is Nagato. Not the Nagato of the Sakura Empire, but of you only. Because you were the one who reached out to me and pulled me from the depths of my loneliness, I wish to always stay by your side. You... won't reject me, right?",
+            "skin": "Great Fox's White Gown (Oath Skin) Great Fox's White Gown (Oath Skin)",
+            "audio_url": "https://azurlane.netojuu.com/images/0/01/Nagato_Affinity4Skin8JP.ogg"
+        },
+        {
+            "event": "Ship Description",
+            "text": "I shall be hosting the commander today. Manjuus, I beseech you to help me look my best. I am... *yawn* a bit sleepy... Urghh... what is that ruckus out there? C-Commander! When did you arrive?",
+            "skin": "Great Fox's Respite Great Fox's Respite",
+            "audio_url": null
+        },
+        {
+            "event": "Acquisition",
+            "text": "I shall be hosting the commander today. Manjuus, I beseech you to help me look my best. I am... *yawn* a bit sleepy... Urghh... what is that ruckus out there? C-Commander! When did you arrive?",
+            "skin": "Great Fox's Respite Great Fox's Respite",
+            "audio_url": "https://azurlane.netojuu.com/images/f/fc/Nagato_IntroSkin1JP.ogg"
+        },
+        {
+            "event": "Login",
+            "text": "*yawn* Oh... Commander? I desire a few more minutes of respite... Good night...",
+            "skin": "Great Fox's Respite Great Fox's Respite",
+            "audio_url": "https://azurlane.netojuu.com/images/f/f6/Nagato_LogSkin1JP.ogg"
+        },
+        {
+            "event": "Details",
+            "text": "Commander, what are you going to do on your next day off? I-I would not mind hearing you out.",
+            "skin": "Great Fox's Respite Great Fox's Respite",
+            "audio_url": "https://azurlane.netojuu.com/images/c/c8/Nagato_DetailsSkin1JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 1",
+            "text": "Good timing. I require your assistance in locating my lost clothes... Just so you know, I did not misplace them because I was playing around, understood?!",
+            "skin": "Great Fox's Respite Great Fox's Respite",
+            "audio_url": "https://azurlane.netojuu.com/images/f/f2/Nagato_SecIdle1Skin1JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 2",
+            "text": "I sometimes envy Mutsu... Even though I have my freedom now, unlike when I was placed upon a pedestal and worshipped, I can't be carefree like her...",
+            "skin": "Great Fox's Respite Great Fox's Respite",
+            "audio_url": "https://azurlane.netojuu.com/images/3/3d/Nagato_SecIdle2Skin1JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 3",
+            "text": "Commander, you should come visit me more often if you're not busy. Though Mutsu and Kawakaze keep me company, this place is still too spacious for my tastes.",
+            "skin": "Great Fox's Respite Great Fox's Respite",
+            "audio_url": "https://azurlane.netojuu.com/images/8/80/Nagato_SecIdle3Skin1JP.ogg"
+        },
+        {
+            "event": "Secretary (Touch)",
+            "text": "Commander, did you plan to invite me out? ... Very well. Our interests happen to be in concordance.",
+            "skin": "Great Fox's Respite Great Fox's Respite",
+            "audio_url": "https://azurlane.netojuu.com/images/2/22/Nagato_Sec1Skin1JP.ogg"
+        },
+        {
+            "event": "Return From Mission",
+            "text": "Commander, do you hunger? Then do partake of this dango.",
+            "skin": "Great Fox's Respite Great Fox's Respite",
+            "audio_url": "https://azurlane.netojuu.com/images/9/98/Nagato_MissionFinSkin1JP.ogg"
+        },
+        {
+            "event": "Affinity (Love)",
+            "text": "I-I'm only doing this because... I'm prepared to entrust everything to you, Commander! ...I won't let you take back your word now! I a-absolutely will not allow it!",
+            "skin": "Great Fox's Respite Great Fox's Respite",
+            "audio_url": "https://azurlane.netojuu.com/images/a/ab/Nagato_Affinity4Skin1JP.ogg"
+        },
+        {
+            "event": "Ship Description",
+            "text": "Perfect, you have arrived. As long as you are here, the usual moon-watching will prove to be much more enjoyable... Why don't you stay here today and rest for a while?",
+            "skin": "Guardian Fox's Shining Furisode Guardian Fox's Shining Furisode",
+            "audio_url": null
+        },
+        {
+            "event": "Acquisition",
+            "text": "Perfect, you have arrived. As long as you are here, the usual moon-watching will prove to be much more enjoyable... Why don't you stay here today and rest for a while?",
+            "skin": "Guardian Fox's Shining Furisode Guardian Fox's Shining Furisode",
+            "audio_url": "https://azurlane.netojuu.com/images/4/42/Nagato_IntroSkin2JP.ogg"
+        },
+        {
+            "event": "Login",
+            "text": "What do you plan to do today? Do call upon me if you need my help.",
+            "skin": "Guardian Fox's Shining Furisode Guardian Fox's Shining Furisode",
+            "audio_url": "https://azurlane.netojuu.com/images/7/73/Nagato_LogSkin2JP.ogg"
+        },
+        {
+            "event": "Details",
+            "text": "Th-there's no need to be in a hurry to go outside, right...? It's spacious, quiet, and warm here... and you are authorized to pat my fluffy friend.",
+            "skin": "Guardian Fox's Shining Furisode Guardian Fox's Shining Furisode",
+            "audio_url": "https://azurlane.netojuu.com/images/3/3f/Nagato_DetailsSkin2JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 1",
+            "text": "The moon can be freely enjoyed throughout the year, but there are few opportunities for the two of us to gaze at the moon together...",
+            "skin": "Guardian Fox's Shining Furisode Guardian Fox's Shining Furisode",
+            "audio_url": "https://azurlane.netojuu.com/images/3/3c/Nagato_SecIdle1Skin2JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 2",
+            "text": "Mutsu? Let her go out and play. Unlike Kawakaze, she has no awareness of her surroundings... Ah, b-but don't let her hear I said that!",
+            "skin": "Guardian Fox's Shining Furisode Guardian Fox's Shining Furisode",
+            "audio_url": "https://azurlane.netojuu.com/images/e/e6/Nagato_SecIdle2Skin2JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 3",
+            "text": "Moon-viewing sake? This has indeed been quite popular, but I... Ah, f-forget it! If you want to drink, then treat yourself! ...after all, I'm not allowed to...",
+            "skin": "Guardian Fox's Shining Furisode Guardian Fox's Shining Furisode",
+            "audio_url": "https://azurlane.netojuu.com/images/b/b7/Nagato_SecIdle3Skin2JP.ogg"
+        },
+        {
+            "event": "Secretary (Touch)",
+            "text": "Do you wish to comment upon my attire? Hehe, don't underestimate the skill of the Sakura Empire's craftspeople!",
+            "skin": "Guardian Fox's Shining Furisode Guardian Fox's Shining Furisode",
+            "audio_url": "https://azurlane.netojuu.com/images/6/65/Nagato_Sec1Skin2JP.ogg"
+        },
+        {
+            "event": "Secretary (Special Touch)",
+            "text": "Wh-what are you doing?!",
+            "skin": "Guardian Fox's Shining Furisode Guardian Fox's Shining Furisode",
+            "audio_url": "https://azurlane.netojuu.com/images/b/ba/Nagato_Sec2Skin2JP.ogg"
+        },
+        {
+            "event": "Return From Mission",
+            "text": "Kawakaze, prepare a cushion for the Commander. It would be inappropriate for only me to be comfortable.",
+            "skin": "Guardian Fox's Shining Furisode Guardian Fox's Shining Furisode",
+            "audio_url": "https://azurlane.netojuu.com/images/7/7d/Nagato_MissionFinSkin2JP.ogg"
+        },
+        {
+            "event": "MVP",
+            "text": "Prostrate yourself before the might of the Sakura Empire!",
+            "skin": "Guardian Fox's Shining Furisode Guardian Fox's Shining Furisode",
+            "audio_url": "https://azurlane.netojuu.com/images/5/5e/Nagato_MVPSkin2JP.ogg"
+        },
+        {
+            "event": "Affinity (Love)",
+            "text": "C-Commander, I, um... \"th-the moon is beautiful tonight...!\" Gyaaah...! It's way too embarrassing... there's no way I could say that...",
+            "skin": "Guardian Fox's Shining Furisode Guardian Fox's Shining Furisode",
+            "audio_url": "https://azurlane.netojuu.com/images/4/48/Nagato_Affinity4Skin2JP.ogg"
+        },
+        {
+            "event": "Ship Description",
+            "text": "I heard that it is custom to play a \"sport\" at this kind of event, involving throwing pillows at others. Heheh, then I shall put the might of the Big Seven on display!",
+            "skin": "Guardian Fox's Vacation Guardian Fox's Vacation",
+            "audio_url": null
+        },
+        {
+            "event": "Acquisition",
+            "text": "I heard that it is custom to play a \"sport\" at this kind of event, involving throwing pillows at others. Heheh, then I shall put the might of the Big Seven on display!",
+            "skin": "Guardian Fox's Vacation Guardian Fox's Vacation",
+            "audio_url": "https://azurlane.netojuu.com/images/e/e3/Nagato_IntroSkin3JP.ogg"
+        },
+        {
+            "event": "Login",
+            "text": "I have been informed that the things known as \"party games\" are quite enjoyable in the company of others. Will you instruct me on how to play them...?",
+            "skin": "Guardian Fox's Vacation Guardian Fox's Vacation",
+            "audio_url": "https://azurlane.netojuu.com/images/f/f1/Nagato_LogSkin3JP.ogg"
+        },
+        {
+            "event": "Details",
+            "text": "I heard that it is custom to play a \"sport\" at this kind of event, involving throwing pillows at others. Heheh, then I shall put the might of the Big Seven on display!",
+            "skin": "Guardian Fox's Vacation Guardian Fox's Vacation",
+            "audio_url": "https://azurlane.netojuu.com/images/d/d8/Nagato_DetailsSkin3JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 1",
+            "text": "I've been so looking forward to sharing a dinner table with everyone else! ...Y-you should join us as well!",
+            "skin": "Guardian Fox's Vacation Guardian Fox's Vacation",
+            "audio_url": "https://azurlane.netojuu.com/images/5/50/Nagato_SecIdle1Skin3JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 2",
+            "text": "I can't help but to feel like... being so carefree will hinder my work...",
+            "skin": "Guardian Fox's Vacation Guardian Fox's Vacation",
+            "audio_url": "https://azurlane.netojuu.com/images/1/14/Nagato_SecIdle2Skin3JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 3",
+            "text": "Phew... Being able to play with everyone s a lot of fun, but... I am a bit jealous of Mutsu's boundless energy.",
+            "skin": "Guardian Fox's Vacation Guardian Fox's Vacation",
+            "audio_url": "https://azurlane.netojuu.com/images/b/bc/Nagato_SecIdle3Skin3JP.ogg"
+        },
+        {
+            "event": "Secretary (Touch)",
+            "text": "A mock pillow fight? Very well, allow me to demonstrate the Big Seven's... Ack! Mutsu, don't start throwing things before I've finished talking!",
+            "skin": "Guardian Fox's Vacation Guardian Fox's Vacation",
+            "audio_url": "https://azurlane.netojuu.com/images/6/6f/Nagato_Sec1Skin3JP.ogg"
+        },
+        {
+            "event": "Secretary (Special Touch)",
+            "text": "Hehehe... You alone shall be the target of my pillow barrages.",
+            "skin": "Guardian Fox's Vacation Guardian Fox's Vacation",
+            "audio_url": "https://azurlane.netojuu.com/images/2/26/Nagato_Sec2Skin3JP.ogg"
+        },
+        {
+            "event": "Return From Mission",
+            "text": "Mm, the ingredients have been successfully purchased. I know not what delicacies can be made from these, but I am looking forward to the results!",
+            "skin": "Guardian Fox's Vacation Guardian Fox's Vacation",
+            "audio_url": "https://azurlane.netojuu.com/images/b/b3/Nagato_MissionFinSkin3JP.ogg"
+        },
+        {
+            "event": "Ship Description",
+            "text": "Though this is a splendorous dress befitting the occasion, it is too different from my usual attire... Mutsu and Mikasa have nothing but praise for it? If you say so, then perhaps... I can take your word. Hehe.",
+            "skin": "Guardian Fox's Procession Guardian Fox's Procession",
+            "audio_url": null
+        },
+        {
+            "event": "Acquisition",
+            "text": "Though this is a splendorous dress befitting the occasion, it is too different from my usual attire... Mutsu and Mikasa have nothing but praise for it? If you say so, then perhaps... I can take your word. Hehe.",
+            "skin": "Guardian Fox's Procession Guardian Fox's Procession",
+            "audio_url": "https://azurlane.netojuu.com/images/8/8d/Nagato_IntroSkin4JP.ogg"
+        },
+        {
+            "event": "Login",
+            "text": "Commander! Does my outfit please the eye? I-I changed all on my own, and I'm not sure I did a very good job...",
+            "skin": "Guardian Fox's Procession Guardian Fox's Procession",
+            "audio_url": "https://azurlane.netojuu.com/images/2/24/Nagato_LogSkin4JP.ogg"
+        },
+        {
+            "event": "Details",
+            "text": "I do not mean to grumble about the attire you chose for me, but... I wonder if Mutsu and the others might get the wrong idea. S-say... What was your motive for making me change into this?",
+            "skin": "Guardian Fox's Procession Guardian Fox's Procession",
+            "audio_url": "https://azurlane.netojuu.com/images/4/4f/Nagato_DetailsSkin4JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 1",
+            "text": "Mmh, I am not sure I will be able to maintain my dignity in this outfit... Stop teasing me already! You may think it's fine... b-but at least save it for when we're alone...",
+            "skin": "Guardian Fox's Procession Guardian Fox's Procession",
+            "audio_url": "https://azurlane.netojuu.com/images/a/ae/Nagato_SecIdle1Skin4JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 2",
+            "text": "Musashi handles most of what I ask of her, but she seems to see my requests as a spoiled child's begging...",
+            "skin": "Guardian Fox's Procession Guardian Fox's Procession",
+            "audio_url": "https://azurlane.netojuu.com/images/2/26/Nagato_SecIdle2Skin4JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 3",
+            "text": "Do rest well on this day. I won't abide you pestering me to relax without following your own advice.",
+            "skin": "Guardian Fox's Procession Guardian Fox's Procession",
+            "audio_url": "https://azurlane.netojuu.com/images/7/74/Nagato_SecIdle3Skin4JP.ogg"
+        },
+        {
+            "event": "Secretary (Touch)",
+            "text": "Does something trouble you? If it is beyond my power to help, you are free to ask Umikaze or Kawakaze.",
+            "skin": "Guardian Fox's Procession Guardian Fox's Procession",
+            "audio_url": "https://azurlane.netojuu.com/images/1/13/Nagato_Sec1Skin4JP.ogg"
+        },
+        {
+            "event": "Secretary (Special Touch)",
+            "text": "Do you... find me so irresistibly adorable today...?",
+            "skin": "Guardian Fox's Procession Guardian Fox's Procession",
+            "audio_url": "https://azurlane.netojuu.com/images/e/e2/Nagato_Sec2Skin4JP.ogg"
+        },
+        {
+            "event": "Secretary (Headpat)",
+            "text": "Oh... *blushes*",
+            "skin": "Guardian Fox's Procession Guardian Fox's Procession",
+            "audio_url": "https://azurlane.netojuu.com/images/0/0f/Nagato_HeadpatSkin4JP.ogg"
+        },
+        {
+            "event": "Task",
+            "text": "These mission briefings... Hmm. Truly, there are many things beyond my own reckoning here.",
+            "skin": "Guardian Fox's Procession Guardian Fox's Procession",
+            "audio_url": "https://azurlane.netojuu.com/images/8/8d/Nagato_TaskSkin4JP.ogg"
+        },
+        {
+            "event": "Mail",
+            "text": "I've brought the mail. Heheh, you may now praise me for my efforts!",
+            "skin": "Guardian Fox's Procession Guardian Fox's Procession",
+            "audio_url": "https://azurlane.netojuu.com/images/6/6c/Nagato_MailSkin4JP.ogg"
+        },
+        {
+            "event": "Return From Mission",
+            "text": "So you return. Hehe, if it means greeting one I care about, I am prepared to go all-out regardless of my attire!",
+            "skin": "Guardian Fox's Procession Guardian Fox's Procession",
+            "audio_url": "https://azurlane.netojuu.com/images/2/21/Nagato_MissionFinSkin4JP.ogg"
+        },
+        {
+            "event": "Commission",
+            "text": "A commission has been completed. Yamakaze, the reports are appreciated, but must you be so loud every time?",
+            "skin": "Guardian Fox's Procession Guardian Fox's Procession",
+            "audio_url": "https://azurlane.netojuu.com/images/d/da/Nagato_CommissionSkin4JP.ogg"
+        },
+        {
+            "event": "MVP",
+            "text": "Bear witness as I bring absolute victory to the Commander and our friends!",
+            "skin": "Guardian Fox's Procession Guardian Fox's Procession",
+            "audio_url": "https://azurlane.netojuu.com/images/2/20/Nagato_MVPSkin4JP.ogg"
+        },
+        {
+            "event": "Ship Description",
+            "text": "C-Commander? What brings you here at such a time? I was just... trying to help everyone prepare for the New Year's celebrations... Ngh, why isn't this red string... coming loose at all?",
+            "skin": "Guardian Fox's Blessed Bonds Guardian Fox's Blessed Bonds",
+            "audio_url": null
+        },
+        {
+            "event": "Acquisition",
+            "text": "C-Commander? What brings you here at such a time? I was just... trying to help everyone prepare for the New Year's celebrations... Ngh, why isn't this red string... coming loose at all?",
+            "skin": "Guardian Fox's Blessed Bonds Guardian Fox's Blessed Bonds",
+            "audio_url": "https://azurlane.netojuu.com/images/5/51/Nagato_IntroSkin5JP.ogg"
+        },
+        {
+            "event": "Login",
+            "text": "You're here, Commander. I was wondering, umm... how do I untie this red string?",
+            "skin": "Guardian Fox's Blessed Bonds Guardian Fox's Blessed Bonds",
+            "audio_url": "https://azurlane.netojuu.com/images/0/0c/Nagato_LogSkin5JP.ogg"
+        },
+        {
+            "event": "Details",
+            "text": "I was trying to hang an ornament up to wish you good luck, not expecting that... I'd end up being put on display instead. Commander... would you mind helping me down from here?",
+            "skin": "Guardian Fox's Blessed Bonds Guardian Fox's Blessed Bonds",
+            "audio_url": "https://azurlane.netojuu.com/images/3/30/Nagato_DetailsSkin5JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 1",
+            "text": "The Dragon Empery's Spring Festival is truly a lively time of year... I would love to partake in these celebrations with everyone else, but... this red string seems to only be getting tighter and tighter...",
+            "skin": "Guardian Fox's Blessed Bonds Guardian Fox's Blessed Bonds",
+            "audio_url": "https://azurlane.netojuu.com/images/0/0e/Nagato_SecIdle1Skin5JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 2",
+            "text": "There's an Empery saying that goes \"the New Year brings new beginnings,\" yes? Thanks to you, I've learned so many things, including how to be closer to others.",
+            "skin": "Guardian Fox's Blessed Bonds Guardian Fox's Blessed Bonds",
+            "audio_url": "https://azurlane.netojuu.com/images/e/ea/Nagato_SecIdle2Skin5JP.ogg"
+        },
+        {
+            "event": "Secretary (Idle) 3",
+            "text": "The color of the string pairs well with my outfit? Hmm... Thank you, but... is that why you've been staring so intently at me?",
+            "skin": "Guardian Fox's Blessed Bonds Guardian Fox's Blessed Bonds",
+            "audio_url": "https://azurlane.netojuu.com/images/c/c0/Nagato_SecIdle3Skin5JP.ogg"
+        },
+        {
+            "event": "Secretary (Touch)",
+            "text": "C-Commander... Are you trying to help untie me? Oh, in that case... very well...",
+            "skin": "Guardian Fox's Blessed Bonds Guardian Fox's Blessed Bonds",
+            "audio_url": "https://azurlane.netojuu.com/images/0/0a/Nagato_Sec1Skin5JP.ogg"
+        },
+        {
+            "event": "Secretary (Special Touch)",
+            "text": "Y-you cannot undo this string? Why does it feel like... you might be using it for your own ends...?",
+            "skin": "Guardian Fox's Blessed Bonds Guardian Fox's Blessed Bonds",
+            "audio_url": "https://azurlane.netojuu.com/images/4/45/Nagato_Sec2Skin5JP.ogg"
+        },
+        {
+            "event": "Secretary (Headpat)",
+            "text": "*sigh*... Your hands... are so warm...",
+            "skin": "Guardian Fox's Blessed Bonds Guardian Fox's Blessed Bonds",
+            "audio_url": "https://azurlane.netojuu.com/images/9/93/Nagato_HeadpatSkin5JP.ogg"
+        },
+        {
+            "event": "Task",
+            "text": "I know you have work to attend to, but... this current situation is rather, umm...",
+            "skin": "Guardian Fox's Blessed Bonds Guardian Fox's Blessed Bonds",
+            "audio_url": "https://azurlane.netojuu.com/images/2/22/Nagato_TaskSkin5JP.ogg"
+        },
+        {
+            "event": "Task Complete",
+            "text": "I see you have completed your mission to perfection. As for the rewards... I'm not sure how much I can help you in my current situation...",
+            "skin": "Guardian Fox's Blessed Bonds Guardian Fox's Blessed Bonds",
+            "audio_url": "https://azurlane.netojuu.com/images/c/ce/Nagato_TaskCSkin5JP.ogg"
+        },
+        {
+            "event": "Mail",
+            "text": "New mail? People often send letters bearing their blessings around this time of year.",
+            "skin": "Guardian Fox's Blessed Bonds Guardian Fox's Blessed Bonds",
+            "audio_url": "https://azurlane.netojuu.com/images/0/01/Nagato_MailSkin5JP.ogg"
+        },
+        {
+            "event": "Return From Mission",
+            "text": "Welcome back, Commander. Though I would like to welcome you back personally by taking your hand... that does not seem to be possible currently...",
+            "skin": "Guardian Fox's Blessed Bonds Guardian Fox's Blessed Bonds",
+            "audio_url": "https://azurlane.netojuu.com/images/c/c3/Nagato_MissionFinSkin5JP.ogg"
+        },
+        {
+            "event": "Commission",
+            "text": "I assume the commission fleet has returned? ...I suppose it would be better for you to go greet them first.",
+            "skin": "Guardian Fox's Blessed Bonds Guardian Fox's Blessed Bonds",
+            "audio_url": "https://azurlane.netojuu.com/images/1/19/Nagato_CommissionSkin5JP.ogg"
+        },
+        {
+            "event": "Affinity (Love)",
+            "text": "I've heard that red string not only symbolizes good fortune, but also has the effect of bringing people together... In other words, the fact that you and I are bound together by this red string means... Haau... Wh-what am I saying! Were that to be the case, however... I don't think I would mind at all...",
+            "skin": "Guardian Fox's Blessed Bonds Guardian Fox's Blessed Bonds",
+            "audio_url": "https://azurlane.netojuu.com/images/f/f5/Nagato_Affinity4Skin5JP.ogg"
+        }
+    ],
+    "version": 2
+}

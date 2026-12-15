@@ -13,6 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import androidx.core.content.ContextCompat
@@ -34,6 +35,7 @@ import com.moemoesecretary.core.norm
 import com.moemoesecretary.data.AccessBlocked
 import com.moemoesecretary.data.ChatHistoryStore
 import com.moemoesecretary.data.ChatbotClient
+import com.moemoesecretary.data.CrashLog
 import com.moemoesecretary.data.DataHttp
 import com.moemoesecretary.data.DataPaths
 import com.moemoesecretary.data.NetworkError
@@ -45,6 +47,7 @@ import com.moemoesecretary.data.SkinImages
 import com.moemoesecretary.data.VoicePreloadWorker
 import com.moemoesecretary.data.WikiScraper
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -66,7 +69,9 @@ internal class OverlayController(
     // Phạm vi riêng của controller: destroy() huỷ MỌI việc còn dở (đổi trang phục, nạp tàu, chat, giọng...) nên không còn việc nào
     // tự thêm cửa sổ nổi / gọi engine sau khi đã tắt. Việc GHI cài đặt không nằm ở đây (xem SettingsStore: phạm vi toàn tiến trình).
     private val job = SupervisorJob(parentScope.coroutineContext[Job])
-    private val scope = CoroutineScope(parentScope.coroutineContext + job)
+    // Lỗi coroutine chưa bắt (ví dụ ghi lịch sử) chỉ được GHI LẠI, không làm sập cả ứng dụng
+    private val errorHandler = CoroutineExceptionHandler { _, e -> reportError("coroutine", e) }
+    private val scope = CoroutineScope(parentScope.coroutineContext + job + errorHandler)
     private var destroyed = false
     private val context: Context = service
     private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -426,9 +431,19 @@ internal class OverlayController(
     }
 
     // ============================================================================================ OverlayHost
+    /** Ghi lỗi đã bắt vào Logcat (thẻ MoeOverlay) và nhật ký lỗi trong ứng dụng (tab Công cụ). */
+    private fun reportError(where: String, e: Throwable) {
+        Log.e("MoeOverlay", "Lỗi ở $where", e)
+        CrashLog.record(context.filesDir, where, e)
+    }
+
     private fun run(effects: List<Effect>) {
         if (destroyed) return
-        dispatcher.dispatch(effects)
+        try {
+            dispatcher.dispatch(effects)
+        } catch (e: Exception) { // một hiệu ứng lỗi không được kéo sập cả dịch vụ nổi
+            reportError("hiệu ứng", e)
+        }
         scheduleTick()
     }
 
@@ -524,7 +539,15 @@ internal class OverlayController(
 
     override fun saveChat(shipName: String) {
         val snapshot = sessions[shipName]?.snapshot() ?: return
-        scope.launch(Dispatchers.IO) { historyStore.save(snapshot) }
+        scope.launch(Dispatchers.IO) {
+            try {
+                historyStore.save(snapshot)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                reportError("lưu lịch sử chat", e)
+            }
+        }
     }
 
     override fun callChat(call: ChatCall) {
@@ -577,13 +600,28 @@ internal class OverlayController(
         )
     }
 
-    override fun onSend(text: String) = run(engine.onChatSubmit(text, now()))
+    override fun onSend(text: String) {
+        try {
+            run(engine.onChatSubmit(text, now()))
+        } catch (e: Exception) {
+            reportError("gửi tin chat", e)
+            showNotice(Notice.ChatError("generic"))
+        }
+    }
     override fun onHistory() = openApp(OverlayLauncher.ROUTE_HISTORY)
     override fun onClosed() { engine.dialogOpen = false }
 
     // ============================================================================================ lệnh từ thông báo / tile / :app
     fun handleAction(action: String, intent: Intent?) {
         if (!started) return
+        try {
+            dispatchAction(action, intent)
+        } catch (e: Exception) {
+            reportError("lệnh $action", e)
+        }
+    }
+
+    private fun dispatchAction(action: String, intent: Intent?) {
         when (action) {
             OverlayIntents.ACTION_TOGGLE_HOVER -> run(engine.setHover(!hover, notify = true, now = now()))
             OverlayIntents.ACTION_OPEN_CHAT -> openChat("")

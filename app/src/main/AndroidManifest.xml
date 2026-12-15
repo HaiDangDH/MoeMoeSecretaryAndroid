@@ -4,6 +4,7 @@
     <!-- Quyền SYSTEM_ALERT_WINDOW, FOREGROUND_SERVICE(_SPECIAL_USE), POST_NOTIFICATIONS, INTERNET đã khai báo trong :overlay và được gộp vào đây -->
 
     <application
+        android:name=".MoeApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"

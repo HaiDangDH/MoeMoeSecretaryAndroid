@@ -128,7 +128,10 @@ public fun normalizeOutput(text: String?): String {
     return limitText(t, ChatLimits.MAX_REPLY_CHARS)
 }
 
-private val MEMORY_BULLET = Regex("(?U)^\\s*(?:#+|[-*•])\\s+") // (?U): \\s hiểu theo Unicode như re của Python
+// Android (engine ICU) không hỗ trợ cờ Unicode nội tuyến: ném PatternSyntaxException dù JVM chạy được.
+// Lớp ký tự này = \s của re Python, cho kết quả giống nhau trên cả hai.
+private const val PY_SPACE = "[\\t-\\r\\u001C-\\u001F\\u0085\\p{Z}]"
+private val MEMORY_BULLET = Regex("^$PY_SPACE*(?:#+|[-*•])$PY_SPACE+")
 
 /** Chuẩn hoá bản tóm tắt: bỏ `**`, ký hiệu markdown ở đầu dòng, dòng trống thừa, cắt gọn (ưu tiên cuối câu) tối đa 2400 ký tự. */
 public fun cleanMemory(text: String?): String {

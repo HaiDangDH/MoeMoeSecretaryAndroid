@@ -1,6 +1,8 @@
 package com.moemoesecretary.app
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -64,6 +66,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.moemoesecretary.core.Affinity
@@ -77,6 +80,7 @@ import com.moemoesecretary.core.Settings
 import com.moemoesecretary.core.TimeUtil
 import com.moemoesecretary.data.ChatHistoryStore
 import com.moemoesecretary.data.ChatbotClient
+import com.moemoesecretary.data.CrashLog
 import com.moemoesecretary.data.DataPaths
 import com.moemoesecretary.data.ShipCache
 import com.moemoesecretary.data.SettingsBackup
@@ -373,6 +377,7 @@ private fun providerKeyHint(id: String): String = when (id) {
 
 @Composable
 private fun ChatbotTab(settings: Settings, update: ((Settings) -> Settings) -> Unit) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var provider by remember(settings.chatProvider) { mutableStateOf(settings.chatProvider) }
     var providerMenu by remember { mutableStateOf(false) }
@@ -454,6 +459,11 @@ private fun ChatbotTab(settings: Settings, update: ((Settings) -> Settings) -> U
                             "✔ $okText"
                         } catch (e: ChatApiError) {
                             "✘ " + OverlayStrings.chatError(Notice.ChatError(e.kind, e.status, e.model.ifEmpty { api.model }), settings.language)
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) { // lỗi bất ngờ: hiện ra thay vì làm sập ứng dụng, và ghi vào nhật ký lỗi
+                            CrashLog.record(context.filesDir, "kiểm tra kết nối", e)
+                            "✘ " + (e.message ?: e::class.java.simpleName)
                         } finally {
                             testing = false
                         }
@@ -507,6 +517,7 @@ private fun ToolsTab(settings: Settings, store: SettingsStore) {
     var focusError by remember { mutableStateOf(false) }
     var confirmCancel by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var crash by remember { mutableStateOf(CrashLog.read(context.filesDir)) }
     val running by OverlayRuntime.state.collectAsState()
     val exportedText = tr("Đã xuất cài đặt (không gồm API Key).", "Settings exported (API key not included).")
     val writeFailText = tr("Không ghi được tệp.", "Could not write the file.")
@@ -536,6 +547,18 @@ private fun ToolsTab(settings: Settings, store: SettingsStore) {
     }
 
     Page {
+        crash?.let { text ->
+            Section(tr("Nhật ký lỗi", "Error log")) {
+                Text(tr("Lần chạy trước có lỗi. Hãy sao chép nội dung dưới đây để gửi cho người hỗ trợ.", "The last run hit an error. Copy the text below to send it to whoever is helping you."), style = MaterialTheme.typography.bodySmall)
+                Text(text.take(1500), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MoeButton(onClick = {
+                        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("moe-crash", text))
+                    }) { Text(tr("Sao chép", "Copy")) }
+                    OutlinedButton(onClick = { CrashLog.clear(context.filesDir); crash = null }) { Text(tr("Xoá", "Clear")) }
+                }
+            }
+        }
         Section("Focus Mode") {
             Text(tr("Đếm ngược tập trung: nhân vật im lặng, chạm xuyên qua (Hover Mode bị khoá) và báo khi xong.", "Focus countdown: the character stays quiet, touches pass through (Hover mode locked) and it tells you when done."), style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -69,8 +69,13 @@ class OkHttpChatTransport(
         } catch (e: IllegalArgumentException) {
             throw ChatApiError("endpoint", "địa chỉ không hợp lệ")
         }
-        val request = Request.Builder().url(httpUrl).apply { headers.forEach { (k, v) -> header(k, v) } }
-            .post(body.toRequestBody("application/json; charset=utf-8".toMediaType())).build()
+        val request = try {
+            Request.Builder().url(httpUrl).apply { headers.forEach { (k, v) -> header(k, v) } }
+                .post(body.toRequestBody("application/json; charset=utf-8".toMediaType())).build()
+        } catch (e: IllegalArgumentException) {
+            // OkHttp từ chối ký tự ngoài ASCII in được / xuống dòng trong giá trị header (thường là API Key dán thừa ký tự)
+            throw ChatApiError("bad_key", "API Key chứa ký tự không hợp lệ (xuống dòng, khoảng trắng lạ hoặc chữ có dấu)")
+        }
         val call = client.newCall(request)
         tracker?.track(call)
         val reply = try {

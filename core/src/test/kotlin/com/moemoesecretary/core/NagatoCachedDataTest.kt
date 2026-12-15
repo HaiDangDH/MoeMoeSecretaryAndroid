@@ -64,6 +64,33 @@ class NagatoCachedDataTest {
         assertTrue(fx.any { it is Effect.PlayAudio })
     }
 
+    // ------------------------------------------------------------------------------------------ chat trên DỮ LIỆU THẬT
+    private fun chatEngine(points: Int, oathed: Boolean, skin: Int): InteractionEngine {
+        val sessions = HashMap<String, ChatSession>()
+        val settings = Settings(
+            chatbotEnabled = true, chatApiKey = "k",
+            interactionCounts = if (points > 0) mapOf("Nagato" to points) else emptyMap(),
+            oathedCharacters = if (oathed) listOf("Nagato") else emptyList(),
+        )
+        val e = InteractionEngine(settings, Random(1), { 1_700_000_000_000L }) { sessions.getOrPut(it) { ChatSession(it) } }
+        val groups = groupsOf(fixed)
+        e.setCharacter(CharacterContext(fixed, skin, groups), fixed.skins[skin].name, 0)
+        return e
+    }
+
+    @Test
+    fun chatBuildsAPromptAndHandlesAReplyOnTheRealShipForEveryTierAndSkin() {
+        for (skin in fixed.skins.indices) for (points in listOf(0, 60, 120, 200, 4500)) for (oathed in listOf(false, true)) {
+            val label = "skin=$skin points=$points oathed=$oathed"
+            val e = chatEngine(points, oathed, skin)
+            val call = e.onChatSubmit("Chào em!", 1L).filterIsInstance<Effect.CallChat>().singleOrNull()?.call ?: error("phải có lời gọi chat ($label)")
+            assertTrue("Nagato" in call.systemPrompt && "NHẬP VAI" in call.systemPrompt, label)
+            assertEquals(listOf(ROLE_USER to "Chào em!"), call.turns, label)
+            val fx = e.onChatReply(call.requestId, "Chào Chỉ huy.", 2L)
+            assertTrue(fx.any { it is Effect.SaveChat } && fx.any { it is Effect.ShowReply }, label)
+        }
+    }
+
     // ------------------------------------------------------------------------------------------ hàm chuẩn hoá tên nhóm
     @Test
     fun collapseRepeatedOnlyTouchesExactDoubling() {

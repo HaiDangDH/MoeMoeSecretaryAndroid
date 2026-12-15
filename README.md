@@ -119,6 +119,30 @@ controller theo dõi điểm chân của nhân vật (`fxFoot`) và dời hiệu
 Kiểm tay: trao nhẫn, trong lúc cánh hoa đang rơi hãy kéo nhân vật đi nhiều hướng (kể cả sát mép màn hình): hào quang, cánh hoa, tim, tia sáng phải đi theo; hạt đã rơi thấp cũng dời cùng.
 Chưa xử lý: nhẫn đang bay về ô neo (0,28 giây) không được dời nếu bạn kéo nhân vật đúng lúc đó.
 
+## Đợt sửa 5 (ứng dụng sập khi chat) — CHƯA tìm ra dòng gây sập, đã bịt các chỗ có thể sập và thêm Nhật ký lỗi
+
+Chưa có stack trace nên CHƯA khẳng định nguyên nhân. Đã đọc toàn bộ đường chat (ô nhập → engine → API → bong bóng → lưu lịch sử) và bịt các chỗ có thể sập vì ngoại lệ không được bắt:
+- `OverlayController`: coroutine có `CoroutineExceptionHandler` (trước đây `saveChat` chạy `scope.launch(Dispatchers.IO) { historyStore.save(...) }` không bắt lỗi: ghi tệp lỗi là sập cả ứng dụng); `run()` bắt lỗi khi thực thi hiệu ứng;
+  `onSend` / `handleAction` bắt lỗi (gửi tin lỗi thì báo "lỗi chat" thay vì sập); mọi lỗi bắt được đều vào Logcat (thẻ `MoeOverlay`) và Nhật ký lỗi.
+- `OkHttpChatTransport`: API Key dán thừa xuống dòng / chữ có dấu làm OkHttp ném `IllegalArgumentException` → nay thành lỗi `bad_key` có thông điệp rõ.
+- Nút "Kiểm tra kết nối" chỉ bắt `ChatApiError`, mọi lỗi khác làm sập ứng dụng → nay bắt hết và hiện ra.
+- MỚI: **Nhật ký lỗi** (`CrashLog`, `MoeApp`): ứng dụng tự ghi stack trace của lần sập vào `filesDir/last_crash.txt`; mở lại ứng dụng → tab Công cụ có mục "Nhật ký lỗi" (Sao chép / Xoá). Không cần adb.
+Test: `CrashLogTest` (ghi / đọc / cắt / không ném lỗi; Key sai ký tự → `bad_key`).
+
+Bạn làm giúp: nếu vẫn sập, mở lại ứng dụng → tab Công cụ → "Nhật ký lỗi" → Sao chép và gửi lại. Hoặc Logcat: `adb logcat -d -b crash` (hoặc lọc `FATAL EXCEPTION`).
+
+## Đợt sửa 6 (:app không biên dịch) — CHƯA biên dịch lại
+
+- Lỗi thật trong mã (từ đợt 5): `ChatbotTab` dùng `context` để ghi Nhật ký lỗi mà không khai báo. Đã thêm `val context = LocalContext.current`.
+- `Unresolved reference 'MoeButton' / 'LocalMoeColors'`: cả hai nằm trong `app/src/main/kotlin/com/moemoesecretary/app/Theme.kt` (có trong zip). Gặp lỗi này nghĩa là thư mục đang build thiếu hoặc còn bản cũ của tệp đó: giải nén đè toàn bộ zip.
+- Chạy test với `--continue` để một lượt thấy hết lỗi của mọi module.
+
+## Đợt sửa 7 (sập khi gửi chat) — đã tìm ra nguyên nhân, CHƯA chạy lại trên máy
+
+- `MEMORY_BULLET` (`ChatModels.kt`) dùng cờ Unicode nội tuyến mà Android không hỗ trợ: `PatternSyntaxException` khi nạp lớp, bấm Gửi là sập. JVM chấp nhận cờ này nên test không bắt được.
+- Đã thay bằng lớp ký tự tường minh. Thêm `AndroidRegexTest` quét mã chính tìm cờ bị cấm (nếu chỉ sửa module khác, chạy `:core:test --rerun` để test này chạy lại).
+- Kiểm tay: gửi vài tin; đặt số tin ngữ cảnh = 2, chat khoảng 6 cặp để bản tóm tắt trí nhớ chạy (đi qua đúng regex này).
+
 ## Chạy thử trên điện thoại / máy ảo (Android 9+)
 
 1. Android Studio → mở thư mục `android` → chọn cấu hình **app** → Run ▶ (thiết bị phải bật Gỡ lỗi USB, hoặc dùng máy ảo).

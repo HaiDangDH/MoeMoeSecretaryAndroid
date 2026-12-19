@@ -1,6 +1,8 @@
 package com.moemoesecretary.overlay
 
+import com.moemoesecretary.core.InteractionConstants
 import kotlin.math.PI
+import kotlin.math.roundToLong
 import kotlin.math.sin
 
 /** Toán của bong bóng thoại (kích thước chữ, vị trí, thời gian hiện): port của bubble.py, đơn vị dp trừ khi ghi px. */
@@ -59,12 +61,50 @@ object BubbleMath {
     /** Số dòng lời thoại còn vừa [budget] khi phần cố định (dòng thông báo + khoảng cách) cao [fixed]; tối thiểu 1. */
     fun maxLinesFor(budget: Int, fixed: Int, lineHeight: Int): Int = maxOf(1, (budget - fixed) / maxOf(1, lineHeight))
 
-    /** Thời gian hiện (ms) trước khi tắt; null = ở lại tới khi bị thay thế ([persist]). */
+    /**
+     * "Độ dài đọc" của [text] để tính thời gian hiện: chữ Nhật / Trung (kana, Hán tự, dấu câu và chữ toàn chiều rộng) mang nhiều nghĩa trên mỗi ký tự
+     * và đọc chậm hơn chữ Latin, nên mỗi ký tự tính gấp [WIDE_CHAR_WEIGHT] lần. Dùng CHÍNH chữ đang hiển thị (en / vi / ja).
+     */
+    fun readLength(text: String): Int {
+        var n = 0
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            n += if (isWide(cp)) WIDE_CHAR_WEIGHT else 1
+            i += Character.charCount(cp)
+        }
+        return n
+    }
+
+    const val WIDE_CHAR_WEIGHT = 2
+
+    private fun isWide(cp: Int): Boolean =
+        cp in 0x3000..0x30FF || // dấu câu CJK, hiragana, katakana
+            cp in 0x3400..0x4DBF || cp in 0x4E00..0x9FFF || // Hán tự
+            cp in 0xFF00..0xFFEF || // chữ toàn chiều rộng + katakana nửa chiều rộng
+            cp in 0x20000..0x2FFFF
+
+    /** Thời gian hiện (ms) trước khi tắt; null = ở lại tới khi bị thay thế ([persist]). [textLength] nên là [readLength] của chữ đang hiện. */
     fun displayMillis(textLength: Int, noticeLength: Int, seconds: Double?, persist: Boolean): Long? {
         if (persist) return null
         if (seconds != null) return maxOf(MIN_SHOW_MS, (seconds * 1000).toLong())
         return minOf(12_000L, maxOf(3_500L, 70L * (textLength + noticeLength)))
     }
+
+    /**
+     * Câu thoại CÓ giọng: chữ ở lại tới khi giọng phát hết. Trả về số ms còn lại trước khi tắt, tính từ lúc host nhận báo cáo của giọng
+     * ([voiceSeconds] = độ dài giọng đã bắt đầu phát; null = không phát được). Chữ không bao giờ tắt SỚM hơn khi giọng hết (cộng đệm cuối,
+     * cùng hằng số với lễ trao nhẫn), cũng không sớm hơn thời gian đọc thường lệ [readMs] ([displayMillis]) tính từ lúc chữ hiện ([elapsedMs] trước).
+     */
+    fun voiceBubbleRemainingMs(voiceSeconds: Double?, readMs: Long, elapsedMs: Long): Long {
+        val untilRead = maxOf(0L, readMs - elapsedMs)
+        if (voiceSeconds == null) return untilRead
+        val untilVoiceEnds = ((maxOf(0.0, voiceSeconds) + InteractionConstants.TAIL_S) * 1000).roundToLong() + InteractionConstants.HOLD_TAIL_MS
+        return maxOf(untilRead, untilVoiceEnds)
+    }
+
+    /** Chốt chặn: giọng không báo về (treo khi tải...) thì chữ vẫn tắt sau chừng này, như lúc giữ lễ trao nhẫn. */
+    val VOICE_GUARD_MS: Long = (InteractionConstants.VOICE_HOLD_MAX_S * 1000).toLong()
 
     data class Placement(val x: Int, val y: Int, val tailX: Int)
 

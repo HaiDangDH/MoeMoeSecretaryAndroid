@@ -2,6 +2,7 @@ package com.moemoesecretary.data
 
 import com.moemoesecretary.core.ProgressEditor
 import com.moemoesecretary.core.Settings
+import com.moemoesecretary.core.ShipPronouns
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -47,5 +48,46 @@ class SettingsBackupTest {
         assertEquals(listOf(1000, 2000), result.pendingGifts["Nagato"], "chỉ sửa điểm: quà đối soát theo điểm mới")
         assertEquals(30, result.interactionCounts["Belfast"])
         assertEquals(listOf("Belfast"), result.oathedCharacters)
+    }
+
+    @Test
+    fun quoteLanguageAndPronounsSurviveExportAndImport() {
+        val s = Settings(
+            quoteLanguage = "vi", translateSelfPronoun = "tớ", translateUserPronoun = "cậu",
+            translateShipPronouns = mapOf("Nagato" to ShipPronouns("ta", "ngươi"), "Akagi" to ShipPronouns("em", "")),
+        )
+        val text = SettingsBackup.toJson(s)
+        assertTrue("\"quote_language\"" in text && "\"translate_ship_pronouns\"" in text && "Nagato" in text)
+        assertEquals(s, SettingsBackup.fromJson(text))
+    }
+
+    @Test
+    fun anOldBackupWithoutTheNewKeysImportsWithDefaults() {
+        val restored = SettingsBackup.fromJson("""{"ship_name": "Belfast", "scale": 1.5}""")
+        assertEquals(Triple("en", "em", ""), Triple(restored.quoteLanguage, restored.translateSelfPronoun, restored.translateUserPronoun))
+        assertTrue(restored.translateShipPronouns.isEmpty())
+    }
+
+    @Test
+    fun badTranslateValuesInAnImportedFileAreSanitized() {
+        val restored = SettingsBackup.fromJson(
+            """{"quote_language": "klingon", "translate_self_pronoun": "  ", "translate_user_pronoun": "${"x".repeat(60)}",
+               "translate_ship_pronouns": {" Nagato ": {"self": " ta ", "user": 5}, "Junk": "x", "Empty": {"self": "", "user": ""}, "": {"self": "a"}}}""",
+        )
+        assertEquals("en", restored.quoteLanguage)
+        assertEquals("em", restored.translateSelfPronoun)
+        assertEquals("x".repeat(24), restored.translateUserPronoun)
+        assertEquals(mapOf("Nagato" to ShipPronouns("ta", "")), restored.translateShipPronouns)
+    }
+
+    @Test
+    fun decorBackgroundSurvivesExportAndImportAndBadValuesFallBack() {
+        val s = Settings(decorBackground = "asset:bg_101.png")
+        val text = SettingsBackup.toJson(s)
+        assertTrue("\"decor_background\"" in text && "asset:bg_101.png" in text)
+        assertEquals(s, SettingsBackup.fromJson(text))
+        assertEquals("default", SettingsBackup.fromJson("""{"ship_name": "Belfast"}""").decorBackground, "bản sao lưu cũ không có khoá")
+        assertEquals("default", SettingsBackup.fromJson("""{"decor_background": "asset:../x.png"}""").decorBackground)
+        assertEquals("user", SettingsBackup.fromJson("""{"decor_background": "user"}""").decorBackground, "giữ giá trị; máy chưa có ảnh thì lúc nạp tự về mặc định")
     }
 }

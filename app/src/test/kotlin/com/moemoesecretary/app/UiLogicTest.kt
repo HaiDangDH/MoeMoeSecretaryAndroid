@@ -1,8 +1,13 @@
 package com.moemoesecretary.app
 
+import com.moemoesecretary.core.ShipPronouns
+import com.moemoesecretary.core.TranslateState
+import com.moemoesecretary.core.TranslationStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class UiLogicTest {
     @Test
@@ -89,5 +94,53 @@ class UiLogicTest {
             assertEquals(system, UiLogic.isDark(null, system), "chưa đọc xong cài đặt: theo hệ thống")
             assertEquals(system, UiLogic.isDark("sepia", system), "giá trị lạ: theo hệ thống")
         }
+    }
+
+    // ------------------------------------------------------------------------------------------ dịch lời thoại (bước C)
+    private fun st(state: TranslateState, done: Int = 0, total: Int = 0, skipped: Int = 0) = TranslationStatus(state, "Nagato", done, total, skipped)
+
+    @Test
+    fun translatingNeedsTheServiceAndAnApiKey() {
+        assertEquals(UiLogic.TranslateAvailability.NEED_SERVICE, UiLogic.translateAvailability(false, "k"))
+        assertEquals(UiLogic.TranslateAvailability.NEED_SERVICE, UiLogic.translateAvailability(false, ""), "thiếu dịch vụ được báo trước thiếu khoá")
+        assertEquals(UiLogic.TranslateAvailability.NEED_KEY, UiLogic.translateAvailability(true, "  "))
+        assertEquals(UiLogic.TranslateAvailability.OK, UiLogic.translateAvailability(true, "sk-1"))
+    }
+
+    @Test
+    fun theTranslateButtonsAreDisabledWhileAJobRuns() {
+        val ok = UiLogic.TranslateAvailability.OK
+        assertTrue(UiLogic.canStartTranslation(ok, TranslationStatus()))
+        for (state in TranslateState.entries) assertEquals(state != TranslateState.RUNNING, UiLogic.canStartTranslation(ok, st(state)), "$state")
+        assertFalse(UiLogic.canStartTranslation(UiLogic.TranslateAvailability.NEED_KEY, TranslationStatus()))
+        assertFalse(UiLogic.canStartTranslation(UiLogic.TranslateAvailability.NEED_SERVICE, TranslationStatus()))
+    }
+
+    @Test
+    fun progressCountsTranslatedAndGivenUpLinesAndStaysInRange() {
+        assertEquals(0f, UiLogic.progressFraction(st(TranslateState.RUNNING, 0, 0)))
+        assertEquals(0.25f, UiLogic.progressFraction(st(TranslateState.RUNNING, 10, 40)))
+        assertEquals(1f, UiLogic.progressFraction(st(TranslateState.DONE, 38, 40, skipped = 2)))
+        assertEquals(1f, UiLogic.progressFraction(st(TranslateState.RUNNING, 50, 40)), "kẹp ở 1")
+    }
+
+    @Test
+    fun theStalePromptHidesAfterTheUserKeepsTheOldTranslation() {
+        val stale = TranslationStatus(TranslateState.STALE, "Nagato", oldPair = "em|anh", newPair = "tớ|cậu")
+        assertTrue(UiLogic.showStalePrompt(stale, null))
+        assertFalse(UiLogic.showStalePrompt(stale, stale))
+        assertTrue(UiLogic.showStalePrompt(stale, stale.copy(newPair = "ta|ngươi")), "cặp mới khác: hỏi lại")
+        assertFalse(UiLogic.showStalePrompt(st(TranslateState.DONE, 1, 1), null))
+    }
+
+    @Test
+    fun pronounFieldsAreCleanedBeforeSaving() {
+        assertEquals("em" to "", UiLogic.generalPronouns("", ""))
+        assertEquals("tớ" to "cậu", UiLogic.generalPronouns("  tớ ", " cậu\n"))
+        assertEquals("x".repeat(24) to "y".repeat(24), UiLogic.generalPronouns("x".repeat(40), "y".repeat(40)))
+        assertNull(UiLogic.shipOverride("", "  "))
+        assertEquals(ShipPronouns("ta", ""), UiLogic.shipOverride(" ta ", ""))
+        assertEquals(ShipPronouns("", "ngươi"), UiLogic.shipOverride("", "ngươi"))
+        assertEquals(ShipPronouns("em gái", "anh"), UiLogic.shipOverride("em\ngái", "anh"))
     }
 }

@@ -7,6 +7,12 @@ public object VoiceNames {
     public val TASK: List<String> = listOf("Task")
     public val MAIL: List<String> = listOf("Mail")
     public val COMMISSION: List<String> = listOf("Commission")
+
+    /**
+     * Mục "Task Complete" (Wiki có, ví dụ Nagato): CHỈ có ở Android, nên KHÔNG nằm trong [byPythonName] (bảng đó được đối chiếu với Python).
+     * Không cần luật phân loại: [VoiceRules.voiceMatches] khớp theo tên chuẩn hoá (`taskcomplete`), và "Task" / "Mail" / "Commission" không khớp nhầm mục này.
+     */
+    public val TASK_COMPLETE: List<String> = listOf("Task Complete")
     public val LOVE: List<String> = listOf("Affinity (Love)")
     public val PLEDGE: List<String> = listOf("Pledge")
     public val DETAILS: List<String> = listOf("Details")

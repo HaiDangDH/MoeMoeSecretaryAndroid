@@ -162,9 +162,28 @@ public object ChatbotEngine {
             PyText.strip(longTerm) + "\n" +
             "Hãy dùng ký ức này một cách tự nhiên khi hợp ngữ cảnh, đừng đọc lại nguyên văn."
 
-    /** System prompt đầy đủ của một lượt chat: persona + (nếu có) ký ức dài hạn; hai phần nối bằng một dòng trống như khi gửi lên API. */
-    public fun systemPrompt(persona: String, longTerm: String, userName: String): String =
-        if (PyText.strip(longTerm).isEmpty()) persona else persona + "\n\n" + memoryPart(longTerm, userName)
+    /**
+     * Phần xưng hô GHIM ngay sau persona (chỉ có ở Android, không có vector Python): cho chatbot dùng cùng cặp xưng hô với bản dịch lời thoại
+     * ([Pronouns.resolve]). Ưu tiên hơn quy tắc 2 của persona ("Gọi người dùng là ...") và cách xưng hô trong câu thoại mẫu tiếng Anh.
+     * Không sửa [buildPersona]: persona vẫn là chuỗi sinh từ vector Python.
+     */
+    public fun pronounPart(selfPronoun: String, userPronoun: String): String =
+        "## Cách xưng hô khi nói tiếng Việt\n" +
+            "- Tự xưng là \"${PyText.strip(selfPronoun)}\"; gọi người dùng là \"${PyText.strip(userPronoun)}\".\n" +
+            "- Giữ đúng cách xưng hô này trong MỌI câu trả lời, để cùng giọng với lời thoại tiếng Việt của nhân vật; " +
+            "quy tắc này ưu tiên hơn quy tắc 2 ở trên và cách xưng hô trong các câu thoại mẫu. Chỉ đổi khi người dùng yêu cầu rõ ràng."
+
+    /**
+     * System prompt đầy đủ của một lượt chat: persona + (nếu [pronouns] khác null) phần xưng hô + (nếu có) ký ức dài hạn; các phần nối bằng một dòng trống
+     * như khi gửi lên API. [pronouns] = null (mặc định) cho đúng kết quả cũ (khớp vector Python).
+     */
+    public fun systemPrompt(persona: String, longTerm: String, userName: String, pronouns: PronounPair? = null): String {
+        val parts = ArrayList<String>(3)
+        parts.add(persona)
+        if (pronouns != null) parts.add(pronounPart(pronouns.self, pronouns.user))
+        if (PyText.strip(longTerm).isNotEmpty()) parts.add(memoryPart(longTerm, userName))
+        return parts.joinToString("\n\n")
+    }
 
     /** Prompt tóm tắt: (system, nội dung lượt người dùng) để gộp [chunk] vào ký ức cũ [old] (_summary_prompt trong chatbot.py). */
     public fun summaryPrompt(shipName: String, userName: String, old: String, chunk: List<ChatMessage>): Pair<String, String> {

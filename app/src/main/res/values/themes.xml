@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.MoeMoe" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Màn hình decor: nền cửa sổ đen (khỏi chớp trắng lúc mở), thanh hệ thống trong suốt, vẽ được dưới vùng cắt (tai thỏ) ở cạnh ngắn -->
+    <style name="Theme.MoeMoe.Decor">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
     <color name="ic_launcher_background">#FFE75480</color>
 </resources>

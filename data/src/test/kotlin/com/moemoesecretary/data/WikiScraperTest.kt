@@ -292,4 +292,16 @@ class WikiScraperTest {
         val missing = scraper { assetStatus = 404 }
         assertFailsWith<NetworkError> { missing.download(imagesBase + "a/ab/E.png", File(tmp, "out/z.raw")) }
     }
+
+    @Test
+    fun fetchQuoteGroupsAsksOnlyForTheQuotesPageThroughTheApi() {
+        val s = scraper()
+        val groups = s.fetchQuoteGroups("Enterprise")
+        assertTrue(groups.isNotEmpty())
+        assertEquals(listOf("Enterprise/Quotes"), dispatcher.apiRequests.mapNotNull { it.requestUrl?.queryParameter("page") })
+        assertTrue(dispatcher.assetRequests.isEmpty(), "không tải ảnh / âm thanh khi chỉ làm mới chữ Nhật")
+        assertTrue(dispatcher.requests.all { it.requestUrl?.encodedPath == "/w/api.php" })
+        assertTrue(s.fetchQuoteGroups("Foo").isEmpty()) // tàu chưa có trang /Quotes
+        assertFailsWith<AccessBlocked> { scraper { blockEverything = true }.fetchQuoteGroups("Enterprise") }
+    }
 }

@@ -6,6 +6,8 @@ import com.moemoesecretary.core.Effect
 import com.moemoesecretary.core.Notice
 import com.moemoesecretary.core.Quote
 import com.moemoesecretary.core.Settings
+import com.moemoesecretary.core.TranslateCall
+import com.moemoesecretary.core.TranslationStatus
 
 /** Mọi việc engine có thể yêu cầu. Bản thật là [OverlayController]; kiểm thử dùng bản giả ghi lại lời gọi. */
 interface OverlayHost {
@@ -25,6 +27,10 @@ interface OverlayHost {
     fun saveChat(shipName: String)
     fun callChat(call: ChatCall)
     fun callSummary(call: SummaryCall)
+    fun callTranslate(call: TranslateCall)
+    fun cancelTranslate()
+    fun saveTranslations(shipName: String)
+    fun translateProgress(status: TranslationStatus)
     fun setChatBusy(busy: Boolean)
     fun restoreChatInput(text: String)
     fun refreshUi()
@@ -51,6 +57,10 @@ class EffectDispatcher(private val host: OverlayHost) {
                 is Effect.SaveChat -> host.saveChat(effect.shipName)
                 is Effect.CallChat -> host.callChat(effect.call)
                 is Effect.CallSummary -> host.callSummary(effect.call)
+                is Effect.CallTranslate -> host.callTranslate(effect.call)
+                Effect.CancelTranslate -> host.cancelTranslate()
+                is Effect.SaveTranslations -> host.saveTranslations(effect.shipName)
+                is Effect.TranslateProgress -> host.translateProgress(effect.status)
                 is Effect.ChatBusy -> host.setChatBusy(effect.busy)
                 is Effect.RestoreChatInput -> host.restoreChatInput(effect.text)
                 Effect.RefreshUi -> host.refreshUi()

@@ -8,6 +8,7 @@ import com.moemoesecretary.core.ChatProtocol
 import com.moemoesecretary.core.ChatTransport
 import com.moemoesecretary.core.HttpReply
 import com.moemoesecretary.core.SummaryCall
+import com.moemoesecretary.core.TranslateCall
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.util.concurrent.TimeUnit
@@ -15,6 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import okhttp3.Call
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
@@ -112,6 +114,20 @@ class ChatbotClient(
                 maxTokens = ChatLimits.SUMMARY_TOKENS, temperature = ChatLimits.SUMMARY_TEMPERATURE, cancel = cancelled, sleepMs = sleepMs,
             )
         }
+
+    /**
+     * Một lô dịch lời thoại: chờ [TranslateCall.delayMs] (lùi nhịp do engine quyết định; huỷ coroutine là dừng chờ ngay) rồi gọi API với
+     * [TranslateCall.maxTokens] / [TranslateCall.temperature]. Trả về văn bản thô (mảng JSON do model sinh); lỗi -> [ChatApiError].
+     */
+    suspend fun translate(call: TranslateCall): String {
+        if (call.delayMs > 0) delay(call.delayMs)
+        return execute { transport, cancelled ->
+            ChatProtocol.generate(
+                call.settings, listOf(call.systemPrompt), call.turns, transport,
+                maxTokens = call.maxTokens, temperature = call.temperature, cancel = cancelled, sleepMs = sleepMs,
+            )
+        }
+    }
 
     /** Nút "Kiểm tra kết nối API". Thành công = trả về bình thường; lỗi -> [ChatApiError]. */
     suspend fun checkConnection(settings: ApiSettings) {

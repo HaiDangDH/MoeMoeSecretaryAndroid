@@ -141,7 +141,7 @@ internal class SubtitleBubble(
             wm.updateViewLayout(v, p)
         }
         v.invalidate()
-        BubbleMath.displayMillis(text.length, notice.length, seconds, persist)?.let { handler.postDelayed(hideRunnable, it) }
+        BubbleMath.displayMillis(BubbleMath.readLength(text), notice.length, seconds, persist)?.let { handler.postDelayed(hideRunnable, it) }
     }
 
     /** Dựng bố cục vừa màn hình và vừa chỗ trống phía trên nhân vật hiện tại (to / nhỏ, ở đâu). */

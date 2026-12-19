@@ -4,6 +4,7 @@ import com.moemoesecretary.core.ApiSettings
 import com.moemoesecretary.core.ChatApiError
 import com.moemoesecretary.core.ChatCall
 import com.moemoesecretary.core.ROLE_USER
+import com.moemoesecretary.core.TranslateCall
 import java.net.InetAddress
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
@@ -208,5 +209,50 @@ class ChatbotClientTest {
         assertEquals(16, payload.getValue("max_tokens").jsonPrimitive.int)
         assertEquals(0.0, payload.getValue("temperature").jsonPrimitive.content.toDouble())
         assertEquals("gpt-x", payload.getValue("model").s())
+    }
+
+    // ------------------------------------------------------------------------------------------ dịch lời thoại
+    private fun translateCall(settings: ApiSettings, delayMs: Long = 0) =
+        TranslateCall(7, "Nagato", settings, "SYSTEM DỊCH", listOf(ROLE_USER to "Dịch các câu sau:\n[]"), 4096, 0.3, delayMs)
+
+    @Test
+    fun translateSendsTheBatchWithTheCallsOwnTokenBudgetAndTemperature() {
+        val replay = Replay(listOf(200 to """{"choices":[{"message":{"content":"[{\"i\":0,\"vi\":\"Xin chào\"}]"},"finish_reason":"stop"}]}"""))
+        server.dispatcher = replay
+        val text = runBlocking { client().translate(translateCall(ApiSettings("k", "gpt-x", endpoint, 1.2))) }
+        assertEquals("[{\"i\":0,\"vi\":\"Xin chào\"}]", text)
+        val payload = Json.parseToJsonElement(replay.bodies.single()) as JsonObject
+        assertEquals(4096, payload.getValue("max_tokens").jsonPrimitive.int)
+        assertEquals(0.3, payload.getValue("temperature").jsonPrimitive.content.toDouble(), "nhiệt độ của lệnh dịch, không phải của chat")
+        assertEquals("gpt-x", payload.getValue("model").s())
+        val messages = payload.getValue("messages").jsonArray
+        assertEquals("SYSTEM DỊCH", messages[0].jsonObject.getValue("content").s())
+        assertEquals("user", messages[1].jsonObject.getValue("role").s())
+    }
+
+    @Test
+    fun translateWaitsForTheBackoffAndCancellingDuringTheWaitSendsNothing() {
+        val replay = Replay(listOf(200 to """{"choices":[{"message":{"content":"[]x"},"finish_reason":"stop"}]}"""))
+        server.dispatcher = replay
+        val settings = ApiSettings("k", "m", endpoint)
+        val t0 = System.nanoTime()
+        runBlocking { client().translate(translateCall(settings, delayMs = 300)) }
+        assertTrue((System.nanoTime() - t0) / 1_000_000 >= 250, "phải chờ lùi nhịp trước khi gửi")
+        assertEquals(1, replay.requests.size)
+
+        runBlocking {
+            val job = launch(Dispatchers.IO) { client().translate(translateCall(settings, delayMs = 30_000)) }
+            delay(100)
+            withTimeout(3_000) { job.cancelAndJoin() }
+        }
+        assertEquals(1, replay.requests.size, "huỷ khi đang chờ: không gửi thêm yêu cầu nào")
+    }
+
+    @Test
+    fun translateReportsClassifiedErrorsLikeChat() {
+        server.dispatcher = Replay(listOf(429 to """{"error":{"message":"rate limit"}}"""))
+        val e = assertFailsWith<ChatApiError> { runBlocking { client().translate(translateCall(ApiSettings("k", "m", endpoint))) } }
+        assertEquals("quota", e.kind)
+        assertEquals(429, e.status)
     }
 }

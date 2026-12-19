@@ -12,8 +12,11 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 class SettingsTest {
-    /** JSON của Settings bỏ `overlay_position` (chỉ có ở Android, Python không có). */
-    private fun pythonShaped(s: Settings): JsonObject = JsonObject(Settings.toJsonObject(s).filterKeys { it != "overlay_position" })
+    /** Các khoá chỉ có ở Android (Python không có): bỏ ra trước khi so với vector Python. */
+    private val androidOnlyKeys = setOf("overlay_position", "quote_language", "translate_self_pronoun", "translate_user_pronoun", "translate_ship_pronouns", "decor_background")
+
+    /** JSON của Settings bỏ các khoá chỉ có ở Android (`overlay_position`, `quote_language`, `translate_*`, `decor_background`). */
+    private fun pythonShaped(s: Settings): JsonObject = JsonObject(Settings.toJsonObject(s).filterKeys { it !in androidOnlyKeys })
 
     @Test
     fun constants() {
@@ -111,6 +114,27 @@ class SettingsTest {
         assertFalse(ChatProviders.isValidEndpoint("http://my.proxy/v1"))
         assertFalse(ChatProviders.isValidEndpoint("https://"))
         assertFalse(ChatProviders.isValidEndpoint("https://a b"))
+    }
+
+    @Test
+    fun translateSettingsKeepTheirJsonKeysAndSurviveTheRealCodec() {
+        val s = Settings.sanitize(buildJsonObject {
+            put("quote_language", "vi"); put("translate_self_pronoun", "tớ"); put("translate_user_pronoun", "cậu")
+            put("translate_ship_pronouns", buildJsonObject { put("Nagato", buildJsonObject { put("self", "ta"); put("user", "ngươi") }); put("Akagi", buildJsonObject { put("self", "em") }) })
+        })
+        val json = Settings.toJsonObject(s)
+        assertEquals("vi", json.getValue("quote_language").s())
+        assertEquals("tớ", json.getValue("translate_self_pronoun").s())
+        assertEquals("cậu", json.getValue("translate_user_pronoun").s())
+        assertEquals("ta", json.getValue("translate_ship_pronouns").jsonObject.getValue("Nagato").jsonObject.getValue("self").s())
+        assertEquals("ngươi", json.getValue("translate_ship_pronouns").jsonObject.getValue("Nagato").jsonObject.getValue("user").s())
+        assertEquals(s, Settings.sanitize(json), "encode -> sanitize không đổi gì")
+        assertEquals(s, Settings.decodeLenient(Settings.encode(s)))
+        // mặc định cũng đi qua codec: file cũ thiếu các khoá mới đọc ra đúng mặc định
+        val old = Settings.decodeLenient("""{"ship_name": "Akagi", "chat_api_key": "k"}""")
+        assertEquals(Triple("en", "em", ""), Triple(old.quoteLanguage, old.translateSelfPronoun, old.translateUserPronoun))
+        assertTrue(old.translateShipPronouns.isEmpty())
+        assertEquals(Settings(), Settings.decodeLenient(Settings.encode(Settings())))
     }
 
     @Test

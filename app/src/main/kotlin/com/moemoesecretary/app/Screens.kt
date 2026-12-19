@@ -104,11 +104,11 @@ object Tabs {
     const val HISTORY = 5
 }
 
-private val LocalLang = compositionLocalOf { "vi" }
+internal val LocalLang = compositionLocalOf { "vi" }
 
 /** Chọn chữ theo ngôn ngữ đang dùng trong Cài đặt (vi / en). */
 @Composable
-private fun tr(vi: String, en: String): String = if (LocalLang.current == "en") en else vi
+internal fun tr(vi: String, en: String): String = if (LocalLang.current == "en") en else vi
 
 // =============================================================================================== khung chính
 @Composable
@@ -126,7 +126,7 @@ fun AppRoot(store: SettingsStore, resumeTick: Int, requestedTab: Int, onRouteCon
     }
 
     CompositionLocalProvider(LocalLang provides settings.language) {
-        val titles = listOf(tr("Trang chủ", "Home"), tr("Nhân vật", "Character"), "Chatbot", tr("Giọng & rảnh", "Voice & idle"), tr("Công cụ", "Tools"), tr("Lịch sử", "History"))
+        val titles = listOf(tr("Trang chủ", "Home"), tr("Nhân vật", "Character"), "Chatbot", tr("Giọng & lời thoại", "Voice & quotes"), tr("Công cụ", "Tools"), tr("Lịch sử", "History"))
         Scaffold { padding ->
             Column(Modifier.padding(padding).fillMaxSize()) {
                 ScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
@@ -136,7 +136,7 @@ fun AppRoot(store: SettingsStore, resumeTick: Int, requestedTab: Int, onRouteCon
                     Tabs.HOME -> HomeTab(settings, runtime, resumeTick, ::update)
                     Tabs.CHARACTER -> CharacterTab(settings, runtime, store, ::update)
                     Tabs.CHATBOT -> ChatbotTab(settings, ::update)
-                    Tabs.VOICE -> VoiceTab(settings, ::update)
+                    Tabs.VOICE -> VoiceTab(settings, runtime, ::update)
                     Tabs.TOOLS -> ToolsTab(settings, store)
                     Tabs.HISTORY -> HistoryTab(settings, runtime)
                 }
@@ -147,12 +147,12 @@ fun AppRoot(store: SettingsStore, resumeTick: Int, requestedTab: Int, onRouteCon
 
 // =============================================================================================== thành phần dùng chung
 @Composable
-private fun Page(content: @Composable () -> Unit) {
+internal fun Page(content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+internal fun Section(title: String, content: @Composable () -> Unit) {
     val moe = LocalMoeColors.current
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = moe.card, contentColor = MaterialTheme.colorScheme.onSurface)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -164,7 +164,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onChange)
@@ -181,7 +181,7 @@ private fun SliderRow(label: String, value: Float, range: ClosedFloatingPointRan
 }
 
 @Composable
-private fun Field(
+internal fun Field(
     label: String,
     value: String,
     onChange: (String) -> Unit,
@@ -198,7 +198,7 @@ private fun Field(
 }
 
 @Composable
-private fun Confirm(text: String, onYes: () -> Unit, onNo: () -> Unit) {
+internal fun Confirm(text: String, onYes: () -> Unit, onNo: () -> Unit) {
     AlertDialog(
         onDismissRequest = onNo,
         text = { Text(text) },
@@ -251,14 +251,22 @@ private fun HomeTab(settings: Settings, runtime: OverlayRuntime.State, resumeTic
                 Text(tr("Hover Mode: chạm xuyên qua nhân vật xuống ứng dụng bên dưới.", "Hover mode: touches pass through the character to the app below."), style = MaterialTheme.typography.bodySmall)
             }
         }
+        Section(tr("Màn hình decor", "Decor screen")) {
+            Text(
+                tr(
+                    "Màn hình chờ toàn màn hình (nằm ngang) để đặt trên bàn làm việc: nhân vật ở giữa, đồng hồ, ngày tháng, pin và phụ đề lời thoại. Chạm nhân vật vẫn có lời thoại nhưng không tính điểm. Thoát bằng nút Back, hoặc chạm vùng trống rồi bấm \"Thoát\".",
+                    "A fullscreen (landscape) idle screen for your desk: the character in the middle, clock, date, battery and quote subtitles. Touching the character still plays quotes but gives no points. Leave with Back, or tap an empty area and press \"Exit\".",
+                ),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            MoeButton(onClick = { context.startActivity(Intent(context, DecorActivity::class.java)) }, Modifier.fillMaxWidth()) { Text(tr("Mở màn hình decor", "Open decor screen")) }
+        }
+        DecorBackgroundSection(settings, update)
         Section(tr("Giao diện", "Appearance")) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val labels = listOf("system" to tr("Theo hệ thống", "System"), "light" to tr("Sáng", "Light"), "dark" to tr("Tối", "Dark"))
-                for ((mode, label) in labels) {
-                    if (settings.themeMode == mode) MoeButton(onClick = {}) { Text(label) } // đang chọn: nền gradient
-                    else OutlinedButton(onClick = { update { it.copy(themeMode = mode) } }) { Text(label) }
-                }
-            }
+            MoeSegmented(
+                listOf("system" to tr("Hệ thống", "System"), "light" to tr("Sáng", "Light"), "dark" to tr("Tối", "Dark")),
+                selected = settings.themeMode,
+            ) { mode -> update { it.copy(themeMode = mode) } }
         }
         Section(tr("Ngôn ngữ", "Language")) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -476,15 +484,16 @@ private fun ChatbotTab(settings: Settings, update: ((Settings) -> Settings) -> U
     }
 }
 
-// =============================================================================================== Giọng & rảnh
+// =============================================================================================== Giọng & lời thoại (+ rảnh)
 @Composable
-private fun VoiceTab(settings: Settings, update: ((Settings) -> Settings) -> Unit) {
+private fun VoiceTab(settings: Settings, runtime: OverlayRuntime.State, update: ((Settings) -> Settings) -> Unit) {
     val (display, unit) = remember(settings.idleVoiceInterval, settings.idleVoiceUnit) { UiLogic.idleDisplay(settings.idleVoiceInterval, settings.idleVoiceUnit) }
     var idle by remember(display) { mutableStateOf(display) }
     var idleUnit by remember(unit) { mutableStateOf(unit) }
     var idleError by remember { mutableStateOf(false) }
 
     Page {
+        QuoteLanguageSections(settings, runtime, update)
         Section(tr("Âm thanh", "Audio")) {
             SliderRow(tr("Âm lượng giọng nói", "Voice volume"), settings.audioVolume.toFloat(), 0f..100f, { "${it.toInt()}%" }) { v -> update { it.copy(audioVolume = v.toInt()) } }
             SwitchRow(tr("Phát giọng riêng của trang phục khi đổi đồ", "Play the skin's own voice when switching skins"), settings.skinVoice) { v -> update { it.copy(skinVoice = v) } }

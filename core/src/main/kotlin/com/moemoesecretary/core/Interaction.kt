@@ -68,6 +68,21 @@ public data class SummaryCall(
     val turns: List<Pair<String, String>>,
 )
 
+/**
+ * Một lô dịch lời thoại do engine dựng sẵn: host chờ [delayMs] (lùi nhịp khi 429 / lỗi mạng; huỷ được), gọi API với [maxTokens] và [temperature],
+ * rồi trả kết quả bằng onTranslateReply / onTranslateError. [turns] luôn là một lượt người dùng duy nhất.
+ */
+public data class TranslateCall(
+    val requestId: Int,
+    val shipName: String,
+    val settings: ApiSettings,
+    val systemPrompt: String,
+    val turns: List<Pair<String, String>>,
+    val maxTokens: Int,
+    val temperature: Double,
+    val delayMs: Long,
+)
+
 /** Lệnh engine yêu cầu host thực thi (cập nhật giao diện, phát âm thanh, ghi dữ liệu...). */
 public sealed interface Effect {
     /** Bong bóng: [quote] (null nếu chỉ có thông báo), [notices] ở dòng trên; [persist] = ở lại tới khi bị thay thế. */
@@ -94,6 +109,18 @@ public sealed interface Effect {
     public data class SaveChat(val shipName: String) : Effect
     public data class CallChat(val call: ChatCall) : Effect
     public data class CallSummary(val call: SummaryCall) : Effect
+
+    /** Dịch lời thoại: gọi API một lô (xem [TranslateCall]). */
+    public data class CallTranslate(val call: TranslateCall) : Effect
+
+    /** Bỏ mọi lệnh gọi dịch đang chờ (huỷ lượt dịch / đổi tàu / thoát): phản hồi muộn sẽ bị engine bỏ qua. */
+    public data object CancelTranslate : Effect
+
+    /** Ghi `translations_vi.json` của [shipName] (host chụp [TranslationCache.toJson] ngay lúc xử lý Effect này). */
+    public data class SaveTranslations(val shipName: String) : Effect
+
+    /** Tiến độ / kết quả của lượt dịch (cũng có ở [InteractionEngine.translationStatus]). */
+    public data class TranslateProgress(val status: TranslationStatus) : Effect
     public data class ChatBusy(val busy: Boolean) : Effect
     public data class RestoreChatInput(val text: String) : Effect
     public data object RefreshUi : Effect

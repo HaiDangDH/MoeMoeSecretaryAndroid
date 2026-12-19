@@ -2,10 +2,13 @@ package com.moemoesecretary.data
 
 import com.moemoesecretary.core.PyText
 import com.moemoesecretary.core.Quote
+import com.moemoesecretary.core.QuoteGroup
 import com.moemoesecretary.core.ShipData
 import com.moemoesecretary.core.Skin
 import com.moemoesecretary.core.SkinMatch
+import com.moemoesecretary.core.needsJapaneseRefresh
 import com.moemoesecretary.core.norm
+import com.moemoesecretary.core.withJapanese
 import java.io.File
 import java.security.MessageDigest
 import kotlinx.serialization.json.Json
@@ -108,6 +111,24 @@ class ShipCache(val root: File, private val tempDir: File = File(root, ".tmp")) 
                 tempDir,
             )
         }
+    }
+
+    /**
+     * Ship.json lược đồ cũ (chưa có chữ Nhật): gọi [fetchGroups] (tải lại ĐÚNG trang Quotes, thường là `WikiScraper::fetchQuoteGroups`) MỘT lần,
+     * ghép chữ Nhật, nâng lược đồ rồi ghi nguyên tử. Đã là lược đồ mới thì trả nguyên [ship], không đụng tới mạng.
+     * [fetchGroups] ném lỗi mạng -> lỗi truyền ra ngoài và KHÔNG ghi gì (lần sau thử lại). Ghi tệp lỗi -> vẫn trả bản đã ghép trong bộ nhớ.
+     */
+    fun ensureJapanese(ship: ShipData, fetchGroups: (String) -> List<QuoteGroup>): ShipData {
+        if (!ship.needsJapaneseRefresh()) return ship
+        val updated = ship.withJapanese(fetchGroups(ship.wikiTitle))
+        synchronized(lock) {
+            try {
+                AtomicFiles.writeText(File(shipDir(ship.wikiTitle), "ship.json"), json.encodeToString(ShipData.serializer(), updated), tempDir)
+            } catch (e: java.io.IOException) {
+                // không ghi được: dùng bản trong bộ nhớ, lần sau tải lại
+            }
+        }
+        return updated
     }
 
     // ------------------------------------------------------------------------------------------ ảnh / âm thanh

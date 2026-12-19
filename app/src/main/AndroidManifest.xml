@@ -21,5 +21,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Màn hình decor: toàn màn hình, khoá xoay NGANG (cho phép lật 180 độ), tự xử lý đổi cấu hình để không dựng lại giữa chừng -->
+        <activity
+            android:name=".DecorActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode|fontScale|locale|layoutDirection"
+            android:theme="@style/Theme.MoeMoe.Decor" />
     </application>
 </manifest>

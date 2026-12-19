@@ -19,6 +19,16 @@ import kotlinx.serialization.json.jsonObject
 public data class OverlayPosition(val x: Double, val y: Double)
 
 public const val DEFAULT_SHIP: String = "Nagato"
+
+/** Ngôn ngữ chữ lời thoại trên bong bóng (chỉ có ở Android): `en` = bản Anh của Wiki (mặc định), `vi` = bản dịch, `ja` = chữ Nhật. */
+public const val DEFAULT_QUOTE_LANGUAGE: String = "en"
+
+/** Nền màn hình decor (chỉ có ở Android): `default` | `user` (ảnh người dùng chọn) | `asset:<tên tệp>` (ảnh có sẵn trong app). Xem [DecorBackgrounds]. */
+public const val DEFAULT_DECOR_BACKGROUND: String = "default"
+
+/** Cặp xưng hô RIÊNG của một tàu (ghi đè xưng hô chung): [self] = tàu tự xưng, [user] = tàu gọi người dùng; rỗng = dùng giá trị chung. */
+@Serializable
+public data class ShipPronouns(val self: String = "", val user: String = "")
 /**
  * Chatbot chỉ dùng chuẩn OpenAI `/chat/completions` (mọi dịch vụ tương thích: Gemini OpenAI-compat, OpenAI, Groq, OpenRouter...).
  * Mặc định là Gemini; danh sách nhà cung cấp và model mặc định của từng nhà nằm ở [ChatProviders].
@@ -65,9 +75,19 @@ public data class Settings(
     @SerialName("chat_temperature") val chatTemperature: Double = DEFAULT_CHAT_TEMPERATURE,
     @SerialName("chat_history_limit") val chatHistoryLimit: Int = DEFAULT_CHAT_HISTORY_LIMIT,
     @SerialName("overlay_position") val overlayPosition: OverlayPosition? = null,
+    // ---- chỉ có ở Android: ngôn ngữ lời thoại + xưng hô khi dịch (xem Pronouns / TranslationCache)
+    @SerialName("quote_language") val quoteLanguage: String = DEFAULT_QUOTE_LANGUAGE, // en | vi | ja
+    @SerialName("translate_self_pronoun") val translateSelfPronoun: String = DEFAULT_SELF_PRONOUN,
+    @SerialName("translate_user_pronoun") val translateUserPronoun: String = "", // rỗng = dùng chat_user_name
+    @SerialName("translate_ship_pronouns") val translateShipPronouns: Map<String, ShipPronouns> = emptyMap(), // khoá = tên tàu trên Wiki
+    // ---- chỉ có ở Android: màn hình decor
+    @SerialName("decor_background") val decorBackground: String = DEFAULT_DECOR_BACKGROUND, // default | user | asset:<tên tệp>
 ) {
     public companion object {
         public val THEME_MODES: List<String> = listOf("system", "light", "dark")
+        public val QUOTE_LANGUAGES: List<String> = listOf("en", "vi", "ja")
+        public const val PRONOUN_MAX: Int = 24
+        public const val PRONOUN_SHIPS_MAX: Int = 200
         public const val SCALE_MIN: Double = 0.2
         public const val SCALE_MAX: Double = 3.0
         public const val OPACITY_MIN: Double = 0.1
@@ -195,6 +215,36 @@ internal object SettingsSanitizer {
         return PyText.strip(PyText.takeCodePoints(text, Settings.SYSTEM_PROMPT_MAX))
     }
 
+    /** Một từ xưng hô: không phải chuỗi -> rỗng; gom mọi khoảng trắng (kể cả xuống dòng) thành một dấu cách, cắt còn tối đa 24 ký tự. */
+    private fun pronoun(e: JsonElement?): String {
+        val p = e as? JsonPrimitive ?: return ""
+        if (p is JsonNull || !p.isString) return ""
+        return Pronouns.clean(p.content)
+    }
+
+    /** Xưng hô riêng theo tàu: khoá cắt khoảng trắng; mục không phải đối tượng / có hai trường rỗng / khoá rỗng bị bỏ; tối đa 200 tàu. */
+    private fun shipPronouns(e: JsonElement?): Map<String, ShipPronouns> {
+        val src = e as? JsonObject ?: return emptyMap()
+        val out = LinkedHashMap<String, ShipPronouns>()
+        for ((k, v) in src) {
+            val name = PyText.strip(k)
+            val o = v as? JsonObject ?: continue
+            if (name.isEmpty()) continue
+            val pair = ShipPronouns(pronoun(o["self"]), pronoun(o["user"]))
+            if (pair.self.isEmpty() && pair.user.isEmpty()) continue
+            if (out.size >= Settings.PRONOUN_SHIPS_MAX && name !in out) continue
+            out[name] = pair
+        }
+        return out
+    }
+
+    /** Nền decor: không phải chuỗi -> mặc định; chuỗi thì chuẩn hoá theo [DecorBackgrounds.normalize] (giá trị lạ -> mặc định). */
+    private fun decorBackground(e: JsonElement?): String {
+        val p = e as? JsonPrimitive ?: return DEFAULT_DECOR_BACKGROUND
+        if (p is JsonNull || !p.isString) return DEFAULT_DECOR_BACKGROUND
+        return DecorBackgrounds.normalize(p.content)
+    }
+
     private fun position(e: JsonElement?): OverlayPosition? {
         val o = e as? JsonObject ?: return null
         val x = JsonCoerce.asFloat(o["x"], Double.NaN)
@@ -213,6 +263,9 @@ internal object SettingsSanitizer {
 
         var theme = strOr(raw["theme_mode"], d.themeMode).lowercase(Locale.ROOT)
         if (theme !in Settings.THEME_MODES) theme = d.themeMode
+
+        var quoteLang = strOr(raw["quote_language"], d.quoteLanguage).lowercase(Locale.ROOT)
+        if (quoteLang !in Settings.QUOTE_LANGUAGES) quoteLang = d.quoteLanguage
 
         val skinEl = raw["skin_name"]
         val skin = if (JsonCoerce.isNull(skinEl)) d.skinName else PyText.strip(JsonCoerce.pyStr(skinEl!!))
@@ -262,6 +315,11 @@ internal object SettingsSanitizer {
             chatTemperature = temperature,
             chatHistoryLimit = historyLimit,
             overlayPosition = position(raw["overlay_position"]),
+            quoteLanguage = quoteLang,
+            translateSelfPronoun = pronoun(raw["translate_self_pronoun"]).ifEmpty { d.translateSelfPronoun },
+            translateUserPronoun = pronoun(raw["translate_user_pronoun"]),
+            translateShipPronouns = shipPronouns(raw["translate_ship_pronouns"]),
+            decorBackground = decorBackground(raw["decor_background"]),
         )
     }
 }

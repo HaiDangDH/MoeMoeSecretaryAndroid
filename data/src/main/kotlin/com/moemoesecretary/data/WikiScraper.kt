@@ -2,6 +2,7 @@ package com.moemoesecretary.data
 
 import com.moemoesecretary.core.PyText
 import com.moemoesecretary.core.Quote
+import com.moemoesecretary.core.QuoteGroup
 import com.moemoesecretary.core.ShipData
 import com.moemoesecretary.core.Skin
 import java.io.File
@@ -204,7 +205,7 @@ class WikiScraper(
         val pageUrl = urls.baseUrl + "/wiki/" + wikiTitle // chỉ dùng để ghép link tương đối, không gọi tới
 
         var quotes: List<Quote> = emptyList()
-        parseHtml("$title/Quotes")?.takeIf { it.isNotEmpty() }?.let { quotes = parsers.parseQuotes(it, pageUrl) }
+        parseHtml("$title/Quotes")?.takeIf { it.isNotEmpty() }?.let { quotes = parsers.parseQuotesWithJapanese(it, pageUrl) }
 
         val skinLists = ArrayList<List<Skin>>()
         for (page in listOf(title, "$title/Gallery")) {
@@ -213,6 +214,15 @@ class WikiScraper(
         var skins = parsers.mergeSkins(*skinLists.toTypedArray())
         if (skins.isEmpty()) skins = defaultImageFallback(wikiTitle, title)
         return ShipData(name = title, wikiTitle = wikiTitle, skins = skins, quotes = quotes)
+    }
+
+    /**
+     * Chỉ tải lại trang `<Tàu>/Quotes` (MỘT yêu cầu /w/api.php) và trả các nhóm ngôn ngữ; không đụng tới ảnh / âm thanh.
+     * Trang không tồn tại / rỗng -> danh sách rỗng. Ném [AccessBlocked] / [NetworkError] như các hàm khác.
+     */
+    fun fetchQuoteGroups(wikiTitle: String): List<QuoteGroup> {
+        val html = parseHtml(wikiTitle.replace("_", " ") + "/Quotes")?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        return parsers.parseQuoteGroups(html)
     }
 
     override fun resolveAudioUrls(urls: List<String>): Map<String, String> {

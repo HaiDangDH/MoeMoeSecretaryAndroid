@@ -3,8 +3,11 @@ package com.moemoesecretary.core
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Phiên bản lược đồ cache (2: Skin.aliases). */
-public const val SCHEMA_VERSION: Int = 2
+/** Phiên bản lược đồ cache (2: Skin.aliases; 3: Quote.textJa — chữ Nhật từ trang Quotes). */
+public const val SCHEMA_VERSION: Int = 3
+
+/** Từ lược đồ này trở đi ship.json đã được ghép chữ Nhật (hoặc đã xác nhận trang Quotes không có). Nhỏ hơn thì cần tải lại trang Quotes MỘT lần. */
+public const val JAPANESE_SCHEMA_VERSION: Int = 3
 
 @Serializable
 public data class Skin(
@@ -19,6 +22,8 @@ public data class Quote(
     val text: String,
     val skin: String = "Default",
     @SerialName("audio_url") val audioUrl: String? = null,
+    /** Lời thoại tiếng Nhật (nhóm "Japanese Server" của trang Quotes, khớp giọng đọc JP). Vắng / null = chưa có. */
+    @SerialName("text_ja") val textJa: String? = null,
 )
 
 @Serializable

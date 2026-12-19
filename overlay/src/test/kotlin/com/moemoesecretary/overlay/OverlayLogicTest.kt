@@ -10,6 +10,9 @@ import com.moemoesecretary.core.OverlayPosition
 import com.moemoesecretary.core.Quote
 import com.moemoesecretary.core.Settings
 import com.moemoesecretary.core.SummaryCall
+import com.moemoesecretary.core.TranslateCall
+import com.moemoesecretary.core.TranslateState
+import com.moemoesecretary.core.TranslationStatus
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -214,6 +217,10 @@ class OverlayLogicTest {
         override fun saveChat(shipName: String) { log += "saveChat($shipName)" }
         override fun callChat(call: ChatCall) { log += "callChat(${call.requestId})" }
         override fun callSummary(call: SummaryCall) { log += "callSummary(${call.requestId})" }
+        override fun callTranslate(call: TranslateCall) { log += "callTranslate(${call.requestId},${call.delayMs})" }
+        override fun cancelTranslate() { log += "cancelTranslate" }
+        override fun saveTranslations(shipName: String) { log += "saveTranslations($shipName)" }
+        override fun translateProgress(status: TranslationStatus) { log += "translateProgress(${status.state},${status.done}/${status.total})" }
         override fun setChatBusy(busy: Boolean) { log += "chatBusy($busy)" }
         override fun restoreChatInput(text: String) { log += "restoreChatInput($text)" }
         override fun refreshUi() { log += "refreshUi" }
@@ -230,6 +237,8 @@ class OverlayLogicTest {
                 Effect.StartCeremony, Effect.HoldCeremony(true), Effect.SetCountdown("00:01:00"), Effect.FlashCountdown, Effect.SetHover(true),
                 Effect.Save(Settings(shipName = "Belfast"), immediate = true), Effect.SaveChat("Belfast"),
                 Effect.CallChat(ChatCall(3, "Belfast", ApiSettings(), "P", emptyList())), Effect.CallSummary(SummaryCall(4, "Belfast", ApiSettings(), "S", emptyList())),
+                Effect.CallTranslate(TranslateCall(5, "Belfast", ApiSettings(), "T", emptyList(), 4096, 0.3, 8000)), Effect.CancelTranslate,
+                Effect.SaveTranslations("Belfast"), Effect.TranslateProgress(TranslationStatus(TranslateState.RUNNING, "Belfast", 3, 30)),
                 Effect.ChatBusy(true), Effect.RestoreChatInput("hi"), Effect.RefreshUi,
             ),
         )
@@ -237,7 +246,8 @@ class OverlayLogicTest {
             listOf(
                 "say(hi,1,true,7)", "showReply(xin chào,6.0)", "playAudio(hi,7,50)", "stopAudio", "hideBubble", "hideBubbleAfter(1000,7)",
                 "setIcons(true,false,true)", "startCeremony", "holdCeremony(true)", "setCountdown(00:01:00)", "flashCountdown", "setHover(true)",
-                "save(Belfast,true)", "saveChat(Belfast)", "callChat(3)", "callSummary(4)", "chatBusy(true)", "restoreChatInput(hi)", "refreshUi",
+                "save(Belfast,true)", "saveChat(Belfast)", "callChat(3)", "callSummary(4)",
+                "callTranslate(5,8000)", "cancelTranslate", "saveTranslations(Belfast)", "translateProgress(RUNNING,3/30)", "chatBusy(true)", "restoreChatInput(hi)", "refreshUi",
             ),
             host.log,
         )

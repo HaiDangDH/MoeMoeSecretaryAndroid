@@ -1,8 +1,13 @@
 package com.moemoesecretary.app
 
+import com.moemoesecretary.core.DEFAULT_SELF_PRONOUN
 import com.moemoesecretary.core.ProgressEditor
+import com.moemoesecretary.core.Pronouns
 import com.moemoesecretary.core.Settings
+import com.moemoesecretary.core.ShipPronouns
 import com.moemoesecretary.core.TimeUtil
+import com.moemoesecretary.core.TranslateState
+import com.moemoesecretary.core.TranslationStatus
 
 /** Logic thuần của giao diện (đọc ô nhập, đổi đơn vị, che khoá): tách khỏi Compose để kiểm thử trên JVM. */
 object UiLogic {
@@ -66,6 +71,35 @@ object UiLogic {
         "light" -> false
         else -> systemDark
     }
+
+    // ---- dịch lời thoại (bước C)
+    /** Điều kiện để bấm "Dịch": engine nằm trong dịch vụ nổi nên phải bật nhân vật; và cần API key của chatbot. */
+    enum class TranslateAvailability { OK, NEED_SERVICE, NEED_KEY }
+
+    fun translateAvailability(running: Boolean, apiKey: String): TranslateAvailability = when {
+        !running -> TranslateAvailability.NEED_SERVICE
+        apiKey.isBlank() -> TranslateAvailability.NEED_KEY
+        else -> TranslateAvailability.OK
+    }
+
+    /** Nút Dịch dùng được khi đủ điều kiện và chưa có lượt nào đang chạy (một lượt tại một thời điểm). */
+    fun canStartTranslation(availability: TranslateAvailability, status: TranslationStatus): Boolean =
+        availability == TranslateAvailability.OK && status.state != TranslateState.RUNNING
+
+    /** Thanh tiến độ 0..1: dòng đã dịch + dòng bỏ cuộc đều tính là "đã xử lý" (để thanh chạm 100% khi lượt xong). */
+    fun progressFraction(status: TranslationStatus): Float =
+        if (status.total <= 0) 0f else ((status.done + status.skipped).toFloat() / status.total).coerceIn(0f, 1f)
+
+    /** Hỏi "Dịch lại?" chỉ khi trạng thái là STALE và người dùng chưa chọn "Giữ bản dịch cũ" cho đúng trạng thái đó. */
+    fun showStalePrompt(status: TranslationStatus, dismissed: TranslationStatus?): Boolean =
+        status.state == TranslateState.STALE && status != dismissed
+
+    /** Hai ô xưng hô CHUNG -> giá trị lưu: ô "tự xưng" rỗng = mặc định "em"; ô "gọi người dùng" rỗng = dùng chat_user_name. */
+    fun generalPronouns(self: String, user: String): Pair<String, String> = Pronouns.clean(self).ifEmpty { DEFAULT_SELF_PRONOUN } to Pronouns.clean(user)
+
+    /** Hai ô xưng hô RIÊNG của một tàu -> mục ghi đè; null (cả hai rỗng) = không ghi đè. */
+    fun shipOverride(self: String, user: String): ShipPronouns? =
+        ShipPronouns(Pronouns.clean(self), Pronouns.clean(user)).takeIf { it.self.isNotEmpty() || it.user.isNotEmpty() }
 
     /** Tên file khi xuất cài đặt. */
     const val BACKUP_FILE_NAME = "moemoe-settings.json"

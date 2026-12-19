@@ -24,7 +24,9 @@ public class InteractionEngine(
     initial: Settings,
     private val random: Random = Random.Default,
     private val clock: () -> Long = { System.currentTimeMillis() },
-    private val sessionFor: (String) -> ChatSession,
+    /** Bản dịch của từng tàu: host giữ MỘT đối tượng cho mỗi tàu (đã nạp từ tệp). Không truyền thì engine tự giữ trong bộ nhớ (kiểm thử). */
+    private val translationsFor: ((String) -> TranslationCache)? = null,
+    private val sessionFor: (String) -> ChatSession, // đứng CUỐI để cú pháp lambda cuối của các nơi gọi hiện có vẫn đúng
 ) {
     public var settings: Settings = initial
         private set
@@ -41,6 +43,13 @@ public class InteractionEngine(
     public var pressed: Boolean = false
     /** Đang mở hộp thoại (Cài đặt, Lịch sử...): thoại khi rảnh không được chen vào. */
     public var dialogOpen: Boolean = false
+
+    /**
+     * Chế độ decor (màn hình chờ trang trí): chạm / nhấn giữ vẫn phát lời thoại và âm thanh, nhưng KHÔNG cộng điểm, không sinh quà,
+     * không hiện nhẫn, không phát thông báo mốc, không ghi cài đặt (xem [registerInteraction]); hộp quà và nhẫn đang chờ không bị đụng tới.
+     * Chỉ tồn tại lúc chạy (không nằm trong [Settings]); do host bật / tắt trên luồng chính, như [pressed] và [dialogOpen].
+     */
+    public var decor: Boolean = false
     public var quitting: Boolean = false
         private set
 
@@ -81,6 +90,29 @@ public class InteractionEngine(
 
     private var summaryReq = 0
     private val summaries = HashMap<Int, PendingSummary>()
+
+    // Dịch lời thoại: một lượt tại một thời điểm; requestId đếm RIÊNG; phản hồi của lượt đã huỷ bị bỏ qua
+    private var translateReq = 0
+    private var translateInFlight = 0
+    private var translateJob: TranslationJob? = null
+    private var translateSavedRevision = 0
+    private val ownTranslations = HashMap<String, TranslationCache>()
+
+    /** Trạng thái lượt dịch gần nhất (giao diện đọc để hiện tiến độ / lỗi / hỏi "Dịch lại?"). */
+    public var translationStatus: TranslationStatus = TranslationStatus()
+        private set
+
+    /** Phạm vi của lượt dịch gần nhất (tự động hay do người dùng bấm): giao diện bấm "Dịch lại?" (REDO_STALE) thì dùng lại đúng phạm vi này. */
+    public var translateScope: TranslateScope = TranslateScope.CURRENT_SKIN
+        private set
+
+    // Dịch lười: đổi trang phục / tải chữ Nhật xong trong lúc một lượt trang phục đang chạy thì làm lại một lần sau khi lượt đó xong
+    private var autoAgain = false
+
+    // Bảng tra bản dịch cho chữ đang hiện: dựng lại khi đổi danh sách câu thoại hoặc đối tượng cache của tàu
+    private var lookup: TranslationLookup? = null
+    private var lookupQuotes: List<Quote>? = null
+    private var lookupCache: TranslationCache? = null
 
     // ============================================================================================ tiện ích
     private fun update(out: MutableList<Effect>, immediate: Boolean, change: (Settings) -> Settings) {
@@ -328,6 +360,8 @@ public class InteractionEngine(
 
     /** +1 điểm cho nhân vật hiện tại. Trả về (điểm mới, thông báo thăng cấp / quà mới / nhẫn xuất hiện). */
     private fun registerInteraction(out: MutableList<Effect>): Pair<Int, List<Notice>> {
+        // Decor: chỉ ĐỌC điểm đang lưu (giọng theo bậc thân mật dùng đúng điểm thật); không +1, không ghi, không Effect, không thông báo
+        if (decor) return currentPoints() to emptyList()
         val name = shipName()
         val points = currentPoints() + 1
         val notices = ArrayList<Notice>()
@@ -351,7 +385,7 @@ public class InteractionEngine(
     public fun onGiftClicked(now: Long): List<Effect> {
         val out = ArrayList<Effect>()
         resetIdle(now)
-        if (character == null) return out
+        if (character == null || decor) return out // decor: quà đã đủ điều kiện từ trước vẫn nằm đó, chờ nhận ở màn chính
         val name = shipName()
         val pendingNow = pendingGifts()
         if (pendingNow.isEmpty()) { syncIcons(out); return out }
@@ -376,7 +410,7 @@ public class InteractionEngine(
         val out = ArrayList<Effect>()
         resetIdle(now)
         // Phòng thủ: điều kiện có thể đã đổi trong lúc kéo; từ chối thì host tự đưa nhẫn về ô neo
-        if (character == null || quitting || !shouldShowOathRing()) return out
+        if (character == null || quitting || decor || !shouldShowOathRing()) return out
         val name = shipName()
         update(out, immediate = true) { it.copy(oathedCharacters = it.oathedCharacters + name) } // lưu NGAY: sự kiện một lần
         out.add(Effect.SetIcons(gift = pendingGifts().isNotEmpty(), ring = false, chat = settings.chatbotEnabled && !hover))
@@ -411,6 +445,8 @@ public class InteractionEngine(
     /** Một tàu vừa tải xong (hoặc null khi không còn). [label] = tên hiển thị của trang phục đang mặc. */
     public fun setCharacter(ctx: CharacterContext?, label: String, now: Long): List<Effect> {
         val out = ArrayList<Effect>()
+        cancelTranslationJob(out)
+        translationStatus = TranslationStatus()
         character = ctx
         skinLabel = label
         clickDeadline = null
@@ -421,6 +457,7 @@ public class InteractionEngine(
         syncIcons(out)
         out.add(Effect.RefreshUi)
         resetIdle(now)
+        autoTranslate(out)
         return out
     }
 
@@ -452,6 +489,7 @@ public class InteractionEngine(
             skinVoiceToken++
             skinVoiceDeadline = now + InteractionConstants.SKIN_VOICE_DELAY_MS
         }
+        autoTranslate(out)
         return out
     }
 
@@ -521,12 +559,16 @@ public class InteractionEngine(
     /** Cài đặt đổi từ giao diện Cài đặt / nhập JSON: thay thế nguyên khối (đã sanitize) rồi đồng bộ biểu tượng + hẹn giờ rảnh. */
     public fun applySettings(newSettings: Settings, now: Long): List<Effect> {
         val out = ArrayList<Effect>()
-        val wasEnabled = settings.chatbotEnabled
+        val old = settings
+        val wasEnabled = old.chatbotEnabled
         settings = newSettings
         if (wasEnabled && !newSettings.chatbotEnabled) resetChatSession(out)
         syncIcons(out)
         resetIdle(now)
         out.add(Effect.RefreshUi)
+        // Dịch lười: vừa bật "Việt" (hoặc vừa có API Key khi đang ở "Việt"); KHÔNG dịch lại khi chỉ đổi cặp xưng hô (chỉ hỏi, xem startTranslation)
+        val vi = newSettings.quoteLanguage == "vi"
+        if (vi && (old.quoteLanguage != "vi" || (old.chatApiKey.isBlank() && newSettings.chatApiKey.isNotBlank()))) autoTranslate(out)
         return out
     }
 
@@ -655,7 +697,7 @@ public class InteractionEngine(
         return out
     }
 
-    /** Persona (tính cách + quan hệ HIỆN TẠI) + ký ức dài hạn của [session] ghim ngay sau: gửi lại ĐẦY ĐỦ mỗi lượt nên tính cách không trôi. */
+    /** Persona (tính cách + quan hệ HIỆN TẠI) + xưng hô + ký ức dài hạn của [session] ghim ngay sau: gửi lại ĐẦY ĐỦ mỗi lượt nên tính cách không trôi. */
     private fun buildSystemPrompt(session: ChatSession): String {
         val c = character!!
         val quotes = defaultQuotes().ifEmpty { playable(c.ship.quotes) }
@@ -664,7 +706,9 @@ public class InteractionEngine(
             c.ship.name, quotes, settings.chatUserName, Affinity.effectiveTier(currentPoints(), oathSkin).key, isOathed(), oathSkin,
             settings.language, skinLabel, settings.chatSystemPrompt,
         )
-        return ChatbotEngine.systemPrompt(persona, session.longTerm, settings.chatUserName)
+        // Cặp xưng hô hiệu lực (cùng cặp với bản dịch lời thoại) chỉ có nghĩa khi chat trả lời bằng tiếng Việt
+        val pronouns = if (settings.language == "en") null else Pronouns.resolve(settings, c.ship.name)
+        return ChatbotEngine.systemPrompt(persona, session.longTerm, settings.chatUserName, pronouns)
     }
 
     /** Đủ tin cũ nằm ngoài cửa sổ ngữ cảnh thì nhờ host tóm tắt nền vào ký ức dài hạn (chatbot.py: _maybe_summarize). */
@@ -696,6 +740,207 @@ public class InteractionEngine(
         val p = summaries.remove(requestId) ?: return emptyList()
         if (p.epoch == p.session.epoch) p.session.summaryFailed()
         return emptyList()
+    }
+
+    // ============================================================================================ dịch lời thoại
+    private fun cacheFor(shipName: String): TranslationCache =
+        translationsFor?.invoke(shipName) ?: ownTranslations.getOrPut(shipName) { TranslationCache() }
+
+    /** Bản dịch của tàu đang hiển thị (đối tượng host đã nạp từ tệp); null khi chưa có nhân vật. */
+    public fun translations(): TranslationCache? = character?.let { cacheFor(it.ship.name) }
+
+    /**
+     * Chữ của [quote] theo `quote_language` hiện hành (xem [QuoteDisplay.displayText]); host dùng ở MỌI nơi hiện chữ lời thoại và tính thời gian hiện theo chữ này.
+     * Bản dịch tra theo ĐỊNH DANH đối tượng của `ship.quotes`, nên [quote] phải là câu do engine chọn (đúng các đối tượng của tàu đang nạp).
+     */
+    public fun displayText(quote: Quote): String {
+        val language = settings.quoteLanguage
+        if (language != "vi") return QuoteDisplay.displayText(quote, language, null)
+        val c = character ?: return quote.text
+        val cache = cacheFor(c.ship.name)
+        var l = lookup
+        if (l == null || lookupQuotes !== c.ship.quotes || lookupCache !== cache) {
+            l = TranslationLookup(c.ship.quotes, cache)
+            lookup = l; lookupQuotes = c.ship.quotes; lookupCache = cache
+        }
+        return QuoteDisplay.displayText(quote, "vi", l.viFor(quote))
+    }
+
+    /** Đang chọn "Việt" / "Nhật" mà ship.json của tàu chưa có chữ Nhật (lược đồ cũ): host tải lại trang Quotes một lần rồi gọi [updateShip]. */
+    public fun needsJapanese(): Boolean = settings.quoteLanguage != "en" && character?.ship?.needsJapaneseRefresh() == true
+
+    /**
+     * Thay dữ liệu của tàu ĐANG HIỂN THỊ bằng bản mới cùng tên (vừa ghép thêm chữ Nhật): giữ nguyên trang phục, nhóm thoại và mọi trạng thái khác.
+     * Đang chọn "Việt" thì tiếp tục dịch lười cho trang phục hiện tại.
+     */
+    public fun updateShip(ship: ShipData): List<Effect> {
+        val out = ArrayList<Effect>()
+        val c = character ?: return out
+        if (ship.name != c.ship.name) return out
+        character = CharacterContext(ship, c.skinIndex, c.skinGroups)
+        autoTranslate(out)
+        return out
+    }
+
+    /**
+     * Dịch lười trang phục hiện tại (chế độ NORMAL: chỉ dòng chưa dịch; cặp xưng hô đổi thì chỉ báo STALE) khi đang chọn "Việt".
+     * Im lặng (không đổi trạng thái) khi chưa có API Key hoặc đang chờ tải chữ Nhật. Đang có lượt dịch trang phục khác chạy thì hẹn làm lại sau khi nó xong.
+     */
+    private fun autoTranslate(out: MutableList<Effect>) {
+        if (quitting || settings.quoteLanguage != "vi") return
+        val c = character ?: return
+        if (c.ship.needsJapaneseRefresh() || PyText.strip(settings.chatApiKey).isEmpty()) return
+        if (translateJob != null) {
+            if (translateScope == TranslateScope.CURRENT_SKIN) autoAgain = true // lượt cả tàu đã bao trùm mọi trang phục
+            return
+        }
+        val pair = Pronouns.resolve(settings, c.ship.name)
+        out.addAll(startTranslation(TranslateScope.CURRENT_SKIN, pair.self, pair.user, TranslateMode.NORMAL))
+    }
+
+    private fun defaultGroupName(): String? {
+        val c = character ?: return null
+        for ((skin, group) in c.ship.skins.zip(c.skinGroups)) if (SkinMatch.isDefault(skin.name)) return group
+        return null
+    }
+
+    private fun isPlayable(q: Quote): Boolean = oathUnlocked() || !VoiceRules.isPostOathEvent(q.event)
+
+    private fun setTranslateStatus(out: MutableList<Effect>, status: TranslationStatus) {
+        translationStatus = status
+        out.add(Effect.TranslateProgress(status))
+        out.add(Effect.RefreshUi)
+    }
+
+    /**
+     * Bắt đầu dịch lời thoại sang tiếng Việt (nguồn: chữ Nhật; xem [TranslationJob]). [selfPronoun] / [userPronoun] là cặp xưng hô HIỆU LỰC (chuỗi rỗng ->
+     * "em" / tên người dùng). Ở chế độ NORMAL, nếu có dòng đã dịch bằng cặp xưng hô khác thì KHÔNG gọi API mà báo [TranslateState.STALE] để giao diện hỏi "Dịch lại?".
+     * Đang có một lượt dịch thì bỏ qua.
+     */
+    public fun startTranslation(scope: TranslateScope, selfPronoun: String, userPronoun: String, mode: TranslateMode = TranslateMode.NORMAL): List<Effect> {
+        val out = ArrayList<Effect>()
+        if (quitting || translateJob != null) return out
+        translateScope = scope
+        val c = character
+        if (c == null) {
+            setTranslateStatus(out, TranslationStatus(TranslateState.FAILED, errorKind = "no_ship"))
+            return out
+        }
+        val name = c.ship.name
+        if (PyText.strip(settings.chatApiKey).isEmpty()) {
+            setTranslateStatus(out, TranslationStatus(TranslateState.FAILED, shipName = name, errorKind = "no_key"))
+            return out
+        }
+        val pair = PronounPair(PyText.strip(selfPronoun).ifEmpty { DEFAULT_SELF_PRONOUN }, PyText.strip(userPronoun).ifEmpty { settings.chatUserName })
+        val quotes = c.ship.quotes
+        val scopeIndexes = when (scope) {
+            TranslateScope.WHOLE_SHIP -> quotes.indices.toList()
+            TranslateScope.CURRENT_SKIN -> {
+                val groups = setOfNotNull(c.skinGroups.getOrNull(c.skinIndex), defaultGroupName())
+                quotes.indices.filter { quotes[it].skin in groups && isPlayable(quotes[it]) }
+            }
+        }
+        val cache = cacheFor(name)
+        val plan = TranslationPlanner.plan(quotes, TranslationKeys.of(quotes), scopeIndexes, cache, pair, mode)
+        if (mode == TranslateMode.NORMAL && plan.stale > 0) {
+            setTranslateStatus(out, TranslationStatus(TranslateState.STALE, shipName = name, oldPair = cache.pair, newPair = pair.id))
+            return out
+        }
+        if (plan.lines.isEmpty()) {
+            setTranslateStatus(out, TranslationStatus(TranslateState.NOTHING, shipName = name))
+            return out
+        }
+        cache.usePair(pair.id)
+        translateSavedRevision = cache.revision - 1 // buộc ghi một lần ngay bước đầu để lưu cặp xưng hô mới
+        val job = TranslationJob(name, plan.lines, pair, cache)
+        translateJob = job
+        advanceTranslation(job.start(), out, null)
+        return out
+    }
+
+    private fun advanceTranslation(step: JobStep, out: MutableList<Effect>, error: ChatApiError?) {
+        val job = translateJob ?: return
+        val cache = cacheFor(job.shipName)
+        if (cache.revision != translateSavedRevision) {
+            translateSavedRevision = cache.revision
+            out.add(Effect.SaveTranslations(job.shipName))
+        }
+        when (step) {
+            is JobStep.Call -> {
+                val req = ++translateReq
+                translateInFlight = req
+                val p = step.call
+                val call = TranslateCall(
+                    req, job.shipName, ApiSettings.from(settings), p.systemPrompt, listOf(ROLE_USER to p.userContent),
+                    p.maxTokens, TranslateLimits.TEMPERATURE, p.delayMs,
+                )
+                out.add(Effect.CallTranslate(call))
+                setTranslateStatus(out, TranslationStatus(TranslateState.RUNNING, job.shipName, job.done, job.total, job.skipped))
+            }
+            JobStep.Finished -> {
+                translateJob = null
+                translateInFlight = 0
+                setTranslateStatus(out, TranslationStatus(TranslateState.DONE, job.shipName, job.done, job.total, job.skipped))
+                if (autoAgain) { // trong lúc dịch trang phục cũ người dùng đã đổi trang phục: dịch nốt trang phục mới
+                    autoAgain = false
+                    autoTranslate(out)
+                }
+            }
+            is JobStep.Failed -> {
+                translateJob = null
+                translateInFlight = 0
+                autoAgain = false // lỗi (hết hạn mức, sai khoá...): không tự gọi API lại
+                setTranslateStatus(
+                    out,
+                    TranslationStatus(
+                        TranslateState.FAILED, job.shipName, job.done, job.total, job.skipped,
+                        errorKind = step.kind, errorStatus = error?.status ?: 0, errorModel = error?.model ?: "",
+                    ),
+                )
+            }
+        }
+    }
+
+    /** Một lô dịch về. Phản hồi của lượt đã huỷ / đã đổi tàu bị bỏ qua. */
+    public fun onTranslateReply(requestId: Int, rawText: String): List<Effect> {
+        val out = ArrayList<Effect>()
+        val job = translateJob ?: return out
+        if (requestId != translateInFlight) return out
+        translateInFlight = 0
+        advanceTranslation(job.onReply(rawText), out, null)
+        return out
+    }
+
+    public fun onTranslateError(requestId: Int, error: ChatApiError): List<Effect> {
+        val out = ArrayList<Effect>()
+        val job = translateJob ?: return out
+        if (requestId != translateInFlight) return out
+        translateInFlight = 0
+        advanceTranslation(job.onError(error.kind), out, error)
+        return out
+    }
+
+    /** Người dùng bấm huỷ: giữ phần đã dịch (đã ghi), bỏ lô đang chờ. */
+    public fun cancelTranslation(): List<Effect> {
+        val out = ArrayList<Effect>()
+        val job = translateJob ?: return out
+        cancelTranslationJob(out)
+        setTranslateStatus(out, TranslationStatus(TranslateState.CANCELLED, job.shipName, job.done, job.total, job.skipped))
+        return out
+    }
+
+    /** Dừng lượt dịch đang chạy (nếu có): ghi phần đã dịch, báo host huỷ lệnh gọi đang chờ. Không đổi [translationStatus]. */
+    private fun cancelTranslationJob(out: MutableList<Effect>) {
+        val job = translateJob ?: return
+        translateJob = null
+        translateInFlight = 0
+        autoAgain = false
+        val cache = cacheFor(job.shipName)
+        if (cache.revision != translateSavedRevision) {
+            translateSavedRevision = cache.revision
+            out.add(Effect.SaveTranslations(job.shipName))
+        }
+        out.add(Effect.CancelTranslate)
     }
 
     /** Người dùng gửi tin. Trả về [Effect.CallChat] để host gọi API ở luồng nền (không bao giờ gọi mạng trên luồng chính). */
@@ -775,6 +1020,7 @@ public class InteractionEngine(
         val out = ArrayList<Effect>()
         if (quitting) return out
         quitting = true
+        cancelTranslationJob(out)
         clickDeadline = null; idleDeadline = null; holdDeadline = null; skinVoiceDeadline = null; focusNextTick = null
         out.add(Effect.StopAudio)
         out.add(Effect.Save(settings, immediate = true))
@@ -783,7 +1029,7 @@ public class InteractionEngine(
 
     private companion object {
         val CLICK_VOICES: Map<Int, List<String>> = mapOf(2 to VoiceNames.DETAILS, 3 to VoiceNames.TOUCH, 4 to VoiceNames.SPECIAL_TOUCH)
-        val IDLE_CYCLE: List<List<String>> = listOf(VoiceNames.TASK, VoiceNames.MAIL, VoiceNames.COMMISSION)
+        val IDLE_CYCLE: List<List<String>> = listOf(VoiceNames.TASK, VoiceNames.MAIL, VoiceNames.COMMISSION, VoiceNames.TASK_COMPLETE)
         val EVENT_PATTERNS: Map<String, List<String>> = mapOf(
             "touch" to listOf("secretary (idle)", "secretary (touch)", "details"),
             "greeting" to listOf("login", "self introduction", "acquisition"),

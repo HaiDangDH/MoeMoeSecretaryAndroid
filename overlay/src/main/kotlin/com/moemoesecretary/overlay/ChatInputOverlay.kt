@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
@@ -36,6 +37,7 @@ internal class ChatInputOverlay(
 
     private var root: LinearLayout? = null
     private var edit: EditText? = null
+    private var focusListener: ViewTreeObserver.OnWindowFocusChangeListener? = null
 
     val isShowing: Boolean get() = root != null
 
@@ -97,10 +99,18 @@ internal class ChatInputOverlay(
         root = box
         edit = input
         input.requestFocus()
-        input.post {
-            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        input.post { imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT) }
+        // Mở từ nút Chat ở thông báo: lúc cửa sổ vừa thêm vào, bảng thông báo còn giữ focus nên lệnh hiện bàn phím ở trên bị bỏ qua.
+        // Khi bảng thu lại và ô nhập nhận focus thì xin hiện bàn phím lần nữa.
+        val listener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+            if (hasFocus && root === box) {
+                input.requestFocus()
+                imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+            }
         }
+        focusListener = listener
+        box.viewTreeObserver.addOnWindowFocusChangeListener(listener)
     }
 
     private fun submit() {
@@ -112,6 +122,8 @@ internal class ChatInputOverlay(
 
     fun close() {
         val r = root ?: return
+        focusListener?.let { if (r.viewTreeObserver.isAlive) r.viewTreeObserver.removeOnWindowFocusChangeListener(it) }
+        focusListener = null
         (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(r.windowToken, 0)
         wm.removeView(r)
         root = null

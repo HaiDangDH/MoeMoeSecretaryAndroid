@@ -2,6 +2,11 @@ package com.moemoesecretary.data
 
 import com.moemoesecretary.core.PyText
 import com.moemoesecretary.core.Quote
+import com.moemoesecretary.core.QuoteGroup
+import com.moemoesecretary.core.QuoteGroups
+import com.moemoesecretary.core.QuoteMerge
+import com.moemoesecretary.core.QuoteSegment
+import com.moemoesecretary.core.RawQuoteRow
 import com.moemoesecretary.core.Skin
 import com.moemoesecretary.core.SkinMatch
 import com.moemoesecretary.core.isDefaultName
@@ -119,6 +124,8 @@ class WikiParsers(val urls: WikiUrls = WikiUrls.PRODUCTION) {
         if (headline != null) return collapse(textOf(headline))
         val clone = tag.clone()
         clone.select(".mw-editsection").remove()
+        // Trang thật (Nagato, Enterprise) chèn thẻ <mw:editsection> lặp lại chữ tiêu đề: đây là gốc của tên nhóm "Default Skin Default Skin".
+        clone.getAllElements().filter { it.tagName() == "mw:editsection" }.forEach { it.remove() }
         return collapse(textOf(clone))
     }
 
@@ -191,6 +198,102 @@ class WikiParsers(val urls: WikiUrls = WikiUrls.PRODUCTION) {
         }
         return groups.first()
     }
+
+    /** Vùng (tab) chứa phần tử: `.tabber__panel` / `.tabbertab` / role=tabpanel; null nếu không nằm trong tab nào. */
+    private fun tabPanelOf(el: Element): Element? {
+        for (parent in el.parents()) {
+            if (parent.hasClass("tabber__panel") || parent.hasClass("tabbertab") || parent.attr("role") == "tabpanel") return parent
+        }
+        return null
+    }
+
+    /**
+     * Ô "Transcription" -> các đoạn văn, tách theo `<hr>`, `<br>` và từng phần tử có thuộc tính lang. Ô thật có dạng
+     * `<span lang="ja">...</span><hr/><span lang="en">...</span>` (chữ Nhật, rồi bản dịch Anh nối ngay trong cùng ô);
+     * chú thích `<sup>` bị bỏ. Giữ lại thuộc tính lang chỉ làm gợi ý phụ.
+     */
+    private fun cellSegments(cell: Element): List<QuoteSegment> {
+        val clone = cell.clone()
+        clone.select("sup, style, script, .reference, .mw-editsection, .audio-button").remove()
+        val out = ArrayList<QuoteSegment>()
+        val buf = StringBuilder()
+        var lang: String? = null
+        fun flush() {
+            var text = buf.toString().replace("\u200c", "").replace("\u200b", "")
+            text = collapse(FOOTNOTE.replace(text, ""))
+            if (text.isNotEmpty()) out.add(QuoteSegment(text, lang))
+            buf.setLength(0)
+        }
+        fun walk(node: Node) {
+            when (node) {
+                is TextNode -> buf.append(node.wholeText)
+                is Element -> when (node.tagName()) {
+                    "br", "hr" -> flush()
+                    else -> {
+                        val own = node.attr("lang").trim().takeIf { it.isNotEmpty() }
+                        if (own != null) {
+                            flush()
+                            val saved = lang
+                            lang = own
+                            node.childNodes().forEach { walk(it) }
+                            flush()
+                            lang = saved
+                        } else {
+                            node.childNodes().forEach { walk(it) }
+                        }
+                    }
+                }
+                else -> Unit
+            }
+        }
+        clone.childNodes().forEach { walk(it) }
+        flush()
+        return out
+    }
+
+    /**
+     * Phân tích trang `<Ship>/Quotes` và trả TẤT CẢ nhóm ngôn ngữ (Anh, Trung, Nhật), mỗi nhóm đã gắn nhãn theo CHỮ VIẾT
+     * (không theo thứ tự nhóm) và chỉ còn chữ của chính ngôn ngữ đó. Ranh giới nhóm: đổi tab (`.tabber__panel`) hoặc gặp lại tên trang phục.
+     * Không thay thế [parseQuotes] (vẫn là nguồn của bản Anh + âm thanh, đối chiếu với Python).
+     */
+    fun parseQuoteGroups(html: String): List<QuoteGroup> {
+        val root = contentRoot(Jsoup.parse(html))
+        val groups = arrayListOf<MutableList<RawQuoteRow>>(ArrayList())
+        val seen = arrayListOf<MutableSet<String>>(HashSet())
+        var lastPanel: Element? = null
+        var heading = "Default Skin"
+        for (el in root.select("h1, h2, h3, h4, h5, h6, table")) {
+            if (el.tagName() != "table") {
+                heading = headingText(el)
+                continue
+            }
+            val headerCells = el.select("th").map { textOf(it).lowercase() }
+            if (headerCells.none { "transcription" in it || "event" in it }) continue
+            val skin = skinDisplayName(heading)
+            val key = norm(skin)
+            val panel = tabPanelOf(el)
+            val panelChanged = panel != null && lastPanel != null && panel !== lastPanel
+            if (panel != null) lastPanel = panel
+            if ((key in seen.last() || panelChanged) && groups.last().isNotEmpty()) {
+                groups.add(ArrayList())
+                seen.add(HashSet())
+            }
+            seen.last().add(key)
+            for (tr in el.select("tr")) {
+                val cells = tr.children().filter { it.tagName() == "td" }.ifEmpty { tr.select("td").toList() }
+                if (cells.size < 2) continue
+                val event = cleanText(cells.first())
+                val segments = cellSegments(cells.last())
+                if (event.isEmpty() || segments.isEmpty()) continue
+                groups.last().add(RawQuoteRow(skin, event, segments))
+            }
+        }
+        return QuoteGroups.build(groups)
+    }
+
+    /** Câu thoại (bản Anh + âm thanh, như [parseQuotes]) kèm chữ Nhật ghép theo (trang phục, sự kiện, thứ tự). */
+    fun parseQuotesWithJapanese(html: String, pageUrl: String = urls.baseUrl): List<Quote> =
+        QuoteMerge.attachJapanese(parseQuotes(html, pageUrl), parseQuoteGroups(html))
 
     // ---------------------------------------------------------------------------------------------- ảnh trang phục
     /** Tab (trang phục) chứa ảnh: (tên tab, phần tử tab). Hỗ trợ Tabber cũ lẫn mới. */

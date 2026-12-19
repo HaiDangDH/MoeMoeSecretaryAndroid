@@ -4,6 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.ContextCompat
+import com.moemoesecretary.core.PronounPair
+import com.moemoesecretary.core.TranslateMode
+import com.moemoesecretary.core.TranslateScope
+import com.moemoesecretary.core.TranslationStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -16,6 +20,15 @@ object OverlayRuntime {
 
     internal fun update(change: (State) -> State) {
         mutable.value = change(mutable.value)
+    }
+
+    private val translationFlow = MutableStateFlow(TranslationStatus())
+
+    /** Tiến độ / kết quả lượt dịch lời thoại của engine (giao diện :app hiện "đã dịch X/Y", lỗi, hỏi "Dịch lại?"). Dịch vụ tắt thì về IDLE. */
+    val translation: StateFlow<TranslationStatus> get() = translationFlow
+
+    internal fun updateTranslation(status: TranslationStatus) {
+        translationFlow.value = status
     }
 }
 
@@ -35,6 +48,12 @@ object OverlayIntents {
     const val ACTION_HISTORY_CLEARED = "com.moemoesecretary.overlay.HISTORY_CLEARED"
     const val ACTION_SET_POINTS = "com.moemoesecretary.overlay.SET_POINTS"
     const val ACTION_IMPORT_SETTINGS = "com.moemoesecretary.overlay.IMPORT_SETTINGS"
+    const val ACTION_TRANSLATE = "com.moemoesecretary.overlay.TRANSLATE"
+    const val ACTION_CANCEL_TRANSLATE = "com.moemoesecretary.overlay.CANCEL_TRANSLATE"
+    const val EXTRA_TRANSLATE_SCOPE = "translate_scope"
+    const val EXTRA_TRANSLATE_MODE = "translate_mode"
+    const val EXTRA_SELF_PRONOUN = "self_pronoun"
+    const val EXTRA_USER_PRONOUN = "user_pronoun"
     const val EXTRA_SECONDS = "seconds"
     const val EXTRA_POINTS = "points"
     const val EXTRA_SHIP_NAME = "ship_name"
@@ -61,6 +80,19 @@ object OverlayIntents {
     /** NHẬP cài đặt: dịch vụ thay toàn bộ, kể cả điểm / quà / nhẫn (đường tường minh duy nhất được phép ghi đè tiến trình). */
     fun sendImport(context: Context, settingsJson: String) =
         deliver(context, intent(context, ACTION_IMPORT_SETTINGS).putExtra(EXTRA_SETTINGS_JSON, settingsJson))
+
+    /**
+     * Dịch lời thoại của nhân vật đang hiển thị (chỉ chạy được khi dịch vụ đang chạy: engine nằm trong dịch vụ). [scope] null = dùng phạm vi của lượt gần nhất
+     * (nút "Dịch lại?" của trạng thái STALE). [pair] null = dịch vụ tự tính từ cài đặt hiện hành (xem [TranslateRequest.pairOr]).
+     */
+    fun sendTranslate(context: Context, scope: TranslateScope?, mode: TranslateMode, pair: PronounPair?) {
+        val i = intent(context, ACTION_TRANSLATE).putExtra(EXTRA_TRANSLATE_MODE, mode.name)
+        if (scope != null) i.putExtra(EXTRA_TRANSLATE_SCOPE, scope.name)
+        if (pair != null) i.putExtra(EXTRA_SELF_PRONOUN, pair.self).putExtra(EXTRA_USER_PRONOUN, pair.user)
+        deliver(context, i)
+    }
+
+    fun sendCancelTranslate(context: Context) = send(context, ACTION_CANCEL_TRANSLATE)
 
     private fun deliver(context: Context, i: Intent) {
         try {

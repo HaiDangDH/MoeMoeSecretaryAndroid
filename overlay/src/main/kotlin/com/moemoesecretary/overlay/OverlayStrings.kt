@@ -1,6 +1,8 @@
 package com.moemoesecretary.overlay
 
 import com.moemoesecretary.core.Notice
+import com.moemoesecretary.core.TranslateState
+import com.moemoesecretary.core.TranslationStatus
 
 /**
  * Chuỗi chữ vi / en của lớp nổi (thông báo hệ thống trên bong bóng, ô chat, thông báo nền). Là Kotlin thuần để kiểm thử
@@ -85,12 +87,64 @@ object OverlayStrings {
         }
     }
 
+    // ---- dịch lời thoại (hiện ở tab "Giọng & lời thoại" của :app)
+    /** Cặp xưng hô dạng "tự xưng|gọi người dùng" (khoá lưu trong cache bản dịch) -> "em / anh". Tách ở dấu `|` ĐẦU TIÊN. */
+    fun pairLabel(pairId: String): String {
+        val i = pairId.indexOf('|')
+        return if (i < 0) pairId else pairId.substring(0, i) + " / " + pairId.substring(i + 1)
+    }
+
+    /** Một dòng mô tả trạng thái lượt dịch ([TranslationStatus]); IDLE -> chuỗi rỗng. Lỗi dùng chung bộ thông báo lỗi chat. */
+    fun translation(status: TranslationStatus, language: String): String {
+        val v = vi(language)
+        val progress = fill(if (v) "{done}/{total} dòng" else "{done}/{total} lines", "done" to status.done, "total" to status.total)
+        return when (status.state) {
+            TranslateState.IDLE -> ""
+            TranslateState.RUNNING -> (if (v) "Đang dịch… " else "Translating… ") + progress
+            TranslateState.DONE -> buildString {
+                append(if (v) "Đã dịch xong " else "Finished: ").append(progress).append(if (v) "." else " translated.")
+                if (status.skipped > 0) {
+                    append(' ')
+                    append(fill(if (v) "{n} dòng không dịch được (bị chặn / thiếu trong phản hồi), giữ tiếng Anh." else "{n} lines could not be translated (blocked / missing from the reply), kept in English.", "n" to status.skipped))
+                }
+            }
+            TranslateState.CANCELLED ->
+                fill(if (v) "Đã huỷ ở {p}. Phần đã dịch vẫn được giữ." else "Cancelled at {p}. What was already translated is kept.", "p" to progress)
+            TranslateState.FAILED -> buildString {
+                append(if (v) "Dịch không được: " else "Translation failed: ")
+                if (status.errorKind == "no_ship") {
+                    append(if (v) "chưa có nhân vật nào đang chạy. Hãy bật nhân vật trước." else "no character is running. Start the character first.")
+                } else {
+                    append(chatError(Notice.ChatError(status.errorKind, status.errorStatus, status.errorModel), language))
+                }
+                if (status.total > 0 && status.done > 0) {
+                    append(' ')
+                    append(fill(if (v) "(Đã dịch {p}, phần này vẫn được giữ.)" else "({p} were translated and are kept.)", "p" to progress))
+                }
+            }
+            TranslateState.STALE -> fill(
+                if (v) "Cách xưng hô đã đổi ({old} → {new}), nhưng một số dòng đã dịch theo cách cũ. Dịch lại những dòng đó? (tốn hạn mức API)"
+                else "The pronouns changed ({old} → {new}) but some lines were translated with the old ones. Retranslate those lines? (uses API quota)",
+                "old" to pairLabel(status.oldPair), "new" to pairLabel(status.newPair),
+            )
+            TranslateState.NOTHING ->
+                if (v) "Không có dòng nào cần dịch: lời thoại của phạm vi này đã được dịch (hoặc không có chữ Nhật)."
+                else "Nothing to translate: the lines in this scope are already translated (or have no Japanese text)."
+        }
+    }
+
     // ---- ô chat
     fun chatPlaceholder(name: String, language: String): String =
         fill(if (vi(language)) "Nhắn gì đó cho {name}..." else "Say something to {name}...", "name" to name)
 
     fun chatSend(language: String): String = if (vi(language)) "Gửi" else "Send"
     fun chatHistory(language: String): String = if (vi(language)) "Lịch sử" else "History"
+
+    /** Nút Chat ở thông báo không mở được ô nhập: nói rõ lý do thay vì im lặng. */
+    fun chatNeedsChatbot(language: String): String =
+        if (vi(language)) "Chatbot đang tắt. Bật \"Chế độ Chatbot\" trong Cài đặt để chat." else "Chatbot is off. Turn on \"Chatbot mode\" in Settings to chat."
+    fun chatBlockedByHover(language: String): String =
+        if (vi(language)) "Đang ở Hover Mode: tắt Hover để chat." else "Hover Mode is on: turn Hover off to chat."
 
     // ---- thông báo nền
     fun notificationTitle(ship: String, language: String): String = fill("Moe Moe Secretary - {name}", "name" to ship.ifEmpty { "..." })
